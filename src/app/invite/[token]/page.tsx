@@ -4,6 +4,7 @@ import { acceptInviteAction } from "@/app/actions/auth";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { Brand } from "@/components/ui";
 import { getLocaleFor } from "@/lib/context";
 import { db } from "@/lib/db";
 import { getDict } from "@/lib/i18n";
@@ -30,13 +31,8 @@ export default async function InvitePage({
   return (
     <main className="app-bg flex min-h-screen items-center justify-center px-5 py-10">
       <div className="w-full max-w-md">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <div className="text-lg font-semibold text-brand-800 dark:text-brand-200">
-              {d.common.appName}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">{d.common.tagline}</div>
-          </div>
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Brand name={d.common.appName} tagline={d.common.tagline} compact />
           <div className="flex items-center gap-1">
             <ThemeSwitcher locale={locale} compact />
             <LanguageSwitcher locale={locale} />
@@ -46,7 +42,9 @@ export default async function InvitePage({
         <div className="card card-pad">
           {!valid ? (
             <>
-              <h1 className="text-xl font-semibold text-slate-900">{d.auth.inviteTitle}</h1>
+              <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                {d.auth.inviteTitle}
+              </h1>
               <div className="alert-error mt-4">{d.auth.invalidInvite}</div>
               <Link href="/login" className="btn-secondary mt-5 w-full">
                 {d.auth.loginCta}
@@ -54,8 +52,10 @@ export default async function InvitePage({
             </>
           ) : (
             <>
-              <h1 className="text-xl font-semibold text-slate-900">{d.auth.inviteTitle}</h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+                {d.auth.inviteTitle}
+              </h1>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 {d.members.inviteFor} <strong>{invite.group.name}</strong> · {invite.email}
               </p>
 
@@ -92,7 +92,7 @@ export default async function InvitePage({
                     id="email"
                     value={invite.email}
                     readOnly
-                    className="input bg-slate-50"
+                    className="input bg-slate-50 dark:bg-slate-800/50"
                   />
                 </div>
                 <div>
@@ -108,7 +108,9 @@ export default async function InvitePage({
                     autoComplete="new-password"
                     className="input"
                   />
-                  <p className="mt-1 text-xs text-slate-500">{d.auth.passwordHint}</p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {d.auth.passwordHint}
+                  </p>
                 </div>
                 <SubmitButton className="btn-primary w-full">{d.auth.acceptInvite}</SubmitButton>
               </form>

@@ -2,23 +2,66 @@ import Link from "next/link";
 
 import type { Dict } from "@/lib/i18n";
 
+/** Two-bar brand mark inspired by the "tandem" reference. */
+export function BrandMark({ className = "h-9 w-9" }: { className?: string }) {
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-[10px] bg-brand-600 shadow-sm ${className}`}
+      aria-hidden="true"
+    >
+      <span className="flex h-full items-center justify-center gap-[3px]">
+        <span className="h-[34%] w-[4px] rounded-[2px] bg-[#fffdfa]" />
+        <span className="h-[56%] w-[4px] rounded-[2px] bg-brand-200" />
+      </span>
+    </span>
+  );
+}
+
+export function Brand({
+  name = "IMO dz",
+  tagline,
+  compact = false,
+}: {
+  name?: string;
+  tagline?: string;
+  compact?: boolean;
+}) {
+  return (
+    <span className="flex items-center gap-3">
+      <BrandMark className={compact ? "h-8 w-8" : "h-9 w-9"} />
+      <span className="min-w-0">
+        <span className="block text-[19px] font-bold leading-none tracking-tight text-slate-900 dark:text-slate-50">
+          {name}
+          <span className="text-brand-600 dark:text-brand-400">.</span>
+        </span>
+        {tagline ? (
+          <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{tagline}</span>
+        ) : null}
+      </span>
+    </span>
+  );
+}
+
 export function PageHeader({
   title,
   subtitle,
+  eyebrow,
   action,
 }: {
   title: string;
   subtitle?: string;
+  eyebrow?: string;
   action?: React.ReactNode;
 }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+      <div className="min-w-0">
+        {eyebrow ? <div className="eyebrow mb-2">{eyebrow}</div> : null}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-slate-900 sm:text-[32px] dark:text-slate-50">
           {title}
         </h1>
         {subtitle ? (
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+          <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
         ) : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
@@ -95,12 +138,47 @@ export function ProgressBar({
           <span className="text-slate-400 dark:text-slate-500">{hint ?? `${value}%`}</span>
         </div>
       ) : null}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
         <div
           className={`h-full rounded-full ${colors[tone]} transition-all`}
           style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
         />
       </div>
+    </div>
+  );
+}
+
+const statBadgeTones: Record<string, string> = {
+  green: "badge-green",
+  amber: "badge-amber",
+  brand: "badge-teal",
+  rose: "badge-rose",
+  slate: "badge-slate",
+};
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  badge,
+  tone = "slate",
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: string;
+  badge?: React.ReactNode;
+  tone?: "green" | "amber" | "brand" | "rose" | "slate";
+}) {
+  return (
+    <div className="card p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="eyebrow leading-4">{label}</div>
+        {badge ? <span className={statBadgeTones[tone] ?? "badge-slate"}>{badge}</span> : null}
+      </div>
+      <div className="mt-3 text-[32px] font-semibold leading-none tracking-tight text-slate-900 dark:text-slate-50">
+        {value}
+      </div>
+      {hint ? <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">{hint}</div> : null}
     </div>
   );
 }
@@ -136,8 +214,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900/60">
-      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-[#fffdfa] px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900/60">
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.6">
           <path d="M4 7h16M4 12h10M4 17h7" strokeLinecap="round" />
         </svg>
@@ -160,7 +238,7 @@ export function Avatar({ name, className = "" }: { name: string; className?: str
     .toUpperCase();
   return (
     <span
-      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-900 text-[11px] font-bold text-white dark:bg-slate-700 dark:text-slate-50 ${className}`}
+      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-100 text-[11px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-200 ${className}`}
     >
       {initials}
     </span>
@@ -171,7 +249,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
     >
       <span aria-hidden="true">←</span>
       {label}

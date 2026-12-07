@@ -1,10 +1,12 @@
 import Link from "next/link";
 
-import { Avatar, PageHeader, ProgressBar, StatusBadge } from "@/components/ui";
+import { Avatar, PageHeader, ProgressBar, StatCard, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
-import { formatDateTime } from "@/lib/format";
+import { GROUP_TIMEZONE, formatDateTime } from "@/lib/format";
 import { progressOf } from "@/lib/progress";
+
+const DAY = 86_400_000;
 
 function activityLabel(action: string, locale: string) {
   const fr: Record<string, string> = {
@@ -31,16 +33,11 @@ function activityLabel(action: string, locale: string) {
 export default async function DashboardPage() {
   const { user, group, isProfessor, students, locale, d } = await getContext();
 
-  const [tasks, pendingSubmissions, meetings, activity] = await Promise.all([
+  const [tasks, meetings, activity] = await Promise.all([
     db.task.findMany({
       where: { groupId: group.id },
       include: { category: true, assignee: true },
       orderBy: { createdAt: "desc" },
-    }),
-    db.submission.findMany({
-      where: { status: "PENDING", task: { groupId: group.id } },
-      include: { task: { include: { category: true } }, author: true },
-      orderBy: { createdAt: "asc" },
     }),
     db.meeting.findMany({
       where: { groupId: group.id, status: { notIn: ["CANCELLED", "COMPLETED"] } },
@@ -73,11 +70,51 @@ export default async function DashboardPage() {
   const myTasks = tasks.filter((task) => task.assigneeId === user.id);
   const myProgress = progressOf(myTasks);
   const myOpen = myTasks.filter((task) => task.status !== "APPROVED");
-  const myOverdue = myOpen.filter((task) => task.dueAt && task.dueAt < now);
 
-  const myPendingResponse = nextMeeting?.proposals[0]?.responses.find(
-    (response) => response.userId === user.id && response.response === "PENDING",
-  );
+  const scopeTasks = isProfessor ? tasks : myTasks;
+  const scopeProgress = isProfessor ? groupProgress : myProgress;
+  const inProgressCount = scopeTasks.filter((task) =>
+    ["IN_PROGRESS", "SUBMITTED"].includes(task.status),
+  ).length;
+
+  const activeProposal = nextMeeting?.proposals[0];
+  const availableCount =
+    activeProposal?.responses.filter((response) => response.response === "AVAILABLE").length ?? 0;
+  const availabilityPct = students.length
+    ? Math.round((availableCount / students.length) * 100)
+    : 0;
+
+  const approvedTasks = tasks.filter((task) => task.status === "APPROVED" && task.approvedAt);
+  const approvedThisWeek = approvedTasks.filter(
+    (task) => task.approvedAt && task.approvedAt.getTime() >= now.getTime() - 7 * DAY,
+  ).length;
+
+  const buckets = [0, 0, 0, 0, 0];
+  for (const task of approvedTasks) {
+    if (!task.approvedAt) continue;
+    const days = Math.floor((now.getTime() - task.approvedAt.getTime()) / DAY);
+    if (days < 0 || days >= 35) continue;
+    const index = 4 - Math.floor(days / 7);
+    if (index >= 0 && index < 5) buckets[index] += 1;
+  }
+  const maxBucket = Math.max(...buckets, 1);
+  const totalThisPeriod = buckets.reduce((sum, value) => sum + value, 0);
+
+  const weekLabels = Array.from({ length: 5 }, (_, index) => {
+    const date = new Date(now.getTime() - (4 - index) * 7 * DAY);
+    return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+      day: "numeric",
+      month: "short",
+      timeZone: GROUP_TIMEZONE,
+    }).format(date);
+  });
+
+  const todayLabel = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: GROUP_TIMEZONE,
+  }).format(now);
 
   const categoryRows = group.categories.map((category) => {
     const categoryTasks = tasks.filter((task) => task.categoryId === category.id);
@@ -89,11 +126,18 @@ export default async function DashboardPage() {
     };
   });
 
-  const statCard = "card p-5";
+  const priorityTasks = (isProfessor
+    ? tasks.filter((task) => task.status === "SUBMITTED")
+    : myOpen
+  )
+    .slice()
+    .sort((a, b) => (a.dueAt?.getTime() ?? Infinity) - (b.dueAt?.getTime() ?? Infinity))
+    .slice(0, 5);
 
   return (
     <div>
       <PageHeader
+        eyebrow={todayLabel}
         title={`${d.dashboard.hello}, ${user.fullName.split(" ")[0]}`}
         subtitle={isProfessor ? d.dashboard.subtitleProfessor : d.dashboard.subtitleStudent}
         action={
@@ -104,253 +148,224 @@ export default async function DashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className={statCard}>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            {isProfessor ? d.dashboard.overallProgress : d.dashboard.yourProgress}
-          </div>
-          <div className="mt-2 flex items-end gap-2">
-            <span className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              {isProfessor ? groupProgress.verifiedPct : myProgress.verifiedPct}%
-            </span>
-            <span className="mb-1 text-xs text-slate-400 dark:text-slate-500">{d.common.verified}</span>
-          </div>
-          <div className="mt-3">
-            <ProgressBar
-              value={isProfessor ? groupProgress.verifiedPct : myProgress.verifiedPct}
-            />
-          </div>
-          <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {(isProfessor ? groupProgress : myProgress).approved} /{" "}
-            {(isProfessor ? groupProgress : myProgress).total} {d.common.weight}
-          </div>
-        </div>
-
-        {isProfessor ? (
-          <>
-            <div className={statCard}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                {d.dashboard.students}
-              </div>
-              <div className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">{students.length}</div>
-              <div className="mt-3 flex -space-x-1.5">
-                {students.map((student) => (
-                  <Avatar key={student.id} name={student.user.fullName} className="ring-2 ring-white dark:ring-slate-900" />
-                ))}
-              </div>
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                {tasks.length} {d.dashboard.tasksTotal}
-              </div>
-            </div>
-
-            <div className={statCard}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                {d.dashboard.pendingReviews}
-              </div>
-              <div className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">
-                {pendingSubmissions.length}
-              </div>
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                {pendingSubmissions.length > 0 ? d.dashboard.reviewQueue : d.dashboard.noReviews}
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className={statCard}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                {d.dashboard.openTasks}
-              </div>
-              <div className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">{myOpen.length}</div>
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                {myTasks.length} {d.dashboard.tasksTotal}
-              </div>
-            </div>
-
-            <div className={statCard}>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-                {d.dashboard.overdue}
-              </div>
-              <div className="mt-2 text-3xl font-semibold text-slate-900 dark:text-slate-100">{myOverdue.length}</div>
-              <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                {myOverdue.length === 0 ? d.dashboard.nothingDue : d.dashboard.dueSoon}
-              </div>
-            </div>
-          </>
-        )}
-
-        <div className={statCard}>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-            {d.dashboard.upcomingMeeting}
-          </div>
-          {nextMeeting && nextMeeting.proposals[0] ? (
-            <>
-              <div className="mt-2 truncate text-base font-semibold text-slate-900 dark:text-slate-100">
-                {nextMeeting.title}
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                {formatDateTime(nextMeeting.proposals[0].startsAt, locale)}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <StatusBadge status={nextMeeting.status} d={d} />
-                <Link href={`/meetings/${nextMeeting.id}`} className="link text-xs">
-                  {myPendingResponse ? d.dashboard.respondNow : d.dashboard.seeMeeting}
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="mt-2 text-base font-semibold text-slate-500 dark:text-slate-400">
-                {d.dashboard.noUpcomingMeeting}
-              </div>
-              <Link href="/meetings" className="link mt-3 inline-block text-xs">
-                {d.nav.meetings}
-              </Link>
-            </>
-          )}
-        </div>
+        <StatCard
+          label={d.dashboard.tasksCompleted}
+          value={scopeProgress.approved}
+          badge={`+${approvedThisWeek}`}
+          tone="green"
+          hint={`${d.dashboard.thisWeek} · ${scopeProgress.total} ${d.dashboard.tasksTotal}`}
+        />
+        <StatCard
+          label={d.dashboard.inProgress}
+          value={inProgressCount}
+          badge={`${scopeProgress.total - scopeProgress.approved}`}
+          tone="amber"
+          hint={`${scopeProgress.verifiedPct}% ${d.common.verified}`}
+        />
+        <StatCard
+          label={d.dashboard.teamAvailability}
+          value={students.length ? `${availabilityPct}%` : "—"}
+          badge={students.length ? `${availableCount}/${students.length}` : "—"}
+          tone={students.length && availabilityPct === 100 ? "green" : "amber"}
+          hint={d.dashboard.studentsAvailable}
+        />
+        <StatCard
+          label={d.dashboard.upcomingMeetings}
+          value={meetings.length}
+          badge={
+            nextMeeting && nextMeeting.proposals[0]
+              ? formatDateTime(nextMeeting.proposals[0].startsAt, locale)
+              : "—"
+          }
+          tone="brand"
+          hint={
+            nextMeeting && nextMeeting.proposals[0]
+              ? nextMeeting.title
+              : d.dashboard.noUpcomingMeeting
+          }
+        />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1.55fr_1fr]">
         <section className="card card-pad">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="section-title">{d.dashboard.categoriesProgress}</h2>
-            {isProfessor ? (
-              <Link href="/categories" className="link text-xs">
-                {d.dashboard.viewAll}
-              </Link>
-            ) : null}
-          </div>
-          {categoryRows.length === 0 ? (
-            <p className="muted">{d.dashboard.noCategories}</p>
-          ) : (
-            <div className="space-y-4">
-              {categoryRows.map((category) => (
-                <div key={category.id}>
-                  <div className="mb-1.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: category.color }}
-                      />
-                      <span className="text-sm font-medium text-slate-800 dark:text-slate-200">{category.name}</span>
-                    </div>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">
-                      {category.progress.verifiedPct}% · {category.count} {d.tasks.taskCount}
-                    </span>
-                  </div>
-                  <ProgressBar value={category.progress.verifiedPct} />
-                </div>
-              ))}
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="section-title">{d.dashboard.weeklyProgress}</h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                {d.dashboard.last5Weeks}
+              </p>
             </div>
-          )}
+            <span className="chip">{d.dashboard.last5Weeks}</span>
+          </div>
+
+          <div className="flex items-end gap-2 sm:gap-3">
+            {buckets.map((count, index) => {
+              const height = Math.max(6, Math.round((count / maxBucket) * 150));
+              const current = index === 4;
+              return (
+                <div key={index} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+                  <span
+                    className={`text-xs font-semibold ${
+                      current ? "text-brand-700 dark:text-brand-300" : "text-slate-500 dark:text-slate-400"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                  <div className="flex h-[150px] w-full items-end rounded-lg bg-slate-100 dark:bg-slate-800/70">
+                    <div
+                      className={`w-full rounded-lg transition-all ${
+                        current
+                          ? "bg-brand-600 dark:bg-brand-500"
+                          : "bg-slate-300 dark:bg-slate-700"
+                      }`}
+                      style={{ height }}
+                    />
+                  </div>
+                  <span className="truncate text-[11px] text-slate-400 dark:text-slate-500">
+                    {weekLabels[index]}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {buckets[4]} {d.dashboard.completedThisWeek}
+            </span>
+            <span className="text-slate-500 dark:text-slate-400">
+              {d.dashboard.weeklyTotal} · {totalThisPeriod}
+            </span>
+          </div>
         </section>
 
-        {isProfessor ? (
-          <section className="card card-pad">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="section-title">{d.dashboard.reviewQueue}</h2>
-              <Link href="/tasks?status=SUBMITTED" className="link text-xs">
-                {d.dashboard.viewAll}
-              </Link>
-            </div>
-            {pendingSubmissions.length === 0 ? (
-              <p className="muted">{d.dashboard.noReviews}</p>
-            ) : (
-              <div className="space-y-3">
-                {pendingSubmissions.slice(0, 5).map((submission) => (
-                  <Link
-                    key={submission.id}
-                    href={`/tasks/${submission.taskId}`}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3 transition hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50/40 dark:hover:bg-brand-500/10"
-                  >
-                    <Avatar name={submission.author.fullName} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
-                        {submission.task.title}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {submission.author.fullName} · {submission.task.category.name}
-                      </div>
+        <section className="card card-pad">
+          <div className="mb-4">
+            <h2 className="section-title">{d.dashboard.teamActivity}</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {d.dashboard.latestUpdates}
+            </p>
+          </div>
+          {activity.length === 0 ? (
+            <p className="muted">{d.dashboard.noActivity}</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {activity.map((entry) => (
+                <li key={entry.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                  <Avatar name={entry.actor.fullName} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium capitalize text-slate-800 dark:text-slate-200">
+                      {activityLabel(entry.action, locale)}
                     </div>
-                    <span className="badge-amber">{d.dashboard.reviewNow}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        ) : (
-          <section className="card card-pad">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="section-title">{d.dashboard.myTasks}</h2>
-              <Link href="/tasks" className="link text-xs">
-                {d.dashboard.viewAll}
-              </Link>
-            </div>
-            {myOpen.length === 0 ? (
-              <p className="muted">{d.dashboard.nothingDue}</p>
-            ) : (
-              <div className="space-y-3">
-                {myOpen.slice(0, 5).map((task) => (
-                  <Link
-                    key={task.id}
-                    href={`/tasks/${task.id}`}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3 transition hover:border-brand-300 dark:hover:border-brand-600 hover:bg-brand-50/40 dark:hover:bg-brand-500/10"
-                  >
-                    <span
-                      className="h-8 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: task.category.color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">{task.title}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
-                        {task.category.name}
-                        {task.dueAt ? ` · ${formatDateTime(task.dueAt, locale)}` : ""}
-                      </div>
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {entry.actor.fullName} · {formatDateTime(entry.createdAt, locale)}
                     </div>
-                    <StatusBadge status={task.status} d={d} />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <section className="card card-pad mt-6">
-        <h2 className="section-title mb-4">{d.dashboard.recentActivity}</h2>
-        {activity.length === 0 ? (
-          <p className="muted">{d.dashboard.noActivity}</p>
+        <div className="mb-1 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="section-title">
+              {isProfessor ? d.dashboard.reviewQueue : d.dashboard.priorityTasks}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {isProfessor ? d.dashboard.reviewQueueHint : d.dashboard.nextTasks}
+            </p>
+          </div>
+          <Link
+            href={isProfessor ? "/tasks?status=SUBMITTED" : "/tasks"}
+            className="link text-xs"
+          >
+            {d.dashboard.seeAll} →
+          </Link>
+        </div>
+
+        {priorityTasks.length === 0 ? (
+          <p className="muted mt-4">
+            {isProfessor ? d.dashboard.noReviews : d.dashboard.noPriority}
+          </p>
         ) : (
-          <ul className="space-y-3">
-            {activity.map((entry) => (
-              <li key={entry.id} className="flex items-start gap-3">
-                <Avatar name={entry.actor.fullName} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm text-slate-700 dark:text-slate-300">
-                    <span className="font-medium text-slate-900 dark:text-slate-100">{entry.actor.fullName}</span>{" "}
-                    {activityLabel(entry.action, locale)}
-                  </div>
-                  <div className="text-xs text-slate-400 dark:text-slate-500">
-                    {formatDateTime(entry.createdAt, locale)}
+          <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+            {priorityTasks.map((task) => (
+              <Link
+                key={task.id}
+                href={`/tasks/${task.id}`}
+                className="flex flex-col gap-2 py-3.5 transition first:pt-3 hover:opacity-80 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    className="h-8 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: task.category.color }}
+                  />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {task.title}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      {task.category.name}
+                    </div>
                   </div>
                 </div>
-              </li>
+                <div className="flex shrink-0 items-center gap-3 sm:w-[150px]">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {task.assignee?.fullName ?? d.common.unassigned}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 sm:w-[110px]">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {task.dueAt ? formatDateTime(task.dueAt, locale) : d.tasks.noDue}
+                  </span>
+                </div>
+                <div className="shrink-0">
+                  <StatusBadge status={task.status} d={d} />
+                </div>
+              </Link>
             ))}
-          </ul>
+          </div>
         )}
       </section>
 
-      {!isProfessor && students.length > 0 ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <span>{d.dashboard.projectTeam}:</span>
-          {students.map((student) => (
-            <span key={student.id} className="inline-flex items-center gap-1.5">
-              <Avatar name={student.user.fullName} className="h-5 w-5 text-[9px]" />
-              {student.user.fullName}
-            </span>
-          ))}
+      <section className="card card-pad mt-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="section-title">{d.dashboard.categoriesProgress}</h2>
+          {isProfessor ? (
+            <Link href="/categories" className="link text-xs">
+              {d.dashboard.viewAll}
+            </Link>
+          ) : null}
         </div>
-      ) : null}
+        {categoryRows.length === 0 ? (
+          <p className="muted">{d.dashboard.noCategories}</p>
+        ) : (
+          <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            {categoryRows.map((category) => (
+              <div key={category.id}>
+                <div className="mb-1.5 flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: category.color }}
+                    />
+                    <span className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+                      {category.name}
+                    </span>
+                  </div>
+                  <span className="shrink-0 text-xs text-slate-400 dark:text-slate-500">
+                    {category.progress.verifiedPct}% · {category.count} {d.tasks.taskCount}
+                  </span>
+                </div>
+                <ProgressBar value={category.progress.verifiedPct} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

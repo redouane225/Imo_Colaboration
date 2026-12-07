@@ -1,6 +1,7 @@
 import { Sidebar } from "@/components/Sidebar";
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
+import { GROUP_TIMEZONE } from "@/lib/format";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, group, isProfessor, locale, d } = await getContext();
@@ -42,17 +43,29 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={items}
         userName={user.fullName}
         roleLabel={roleLabel}
+        groupName={group.name}
         locale={locale}
         initials={initials}
       />
       <div className="min-w-0 flex-1">
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mb-5 hidden items-center justify-between lg:flex">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {group.name}
+        <div className="sticky top-0 z-10 hidden border-b border-slate-200 bg-[#f7f5f0]/90 backdrop-blur lg:block dark:border-slate-800 dark:bg-slate-950/80">
+          <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-8">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <span className="text-slate-400 dark:text-slate-500">
+                {locale === "fr" ? "Espace de travail" : "Workspace"}
+              </span>
+              <span className="text-slate-300 dark:text-slate-600">/</span>
+              <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
+                {group.name}
+              </span>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-500">{d.common.timezone}: Africa/Algiers</div>
+            <div className="flex shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>{GROUP_TIMEZONE}</span>
+            </div>
           </div>
+        </div>
+        <main className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>

@@ -52,7 +52,7 @@ export default async function MembersPage({
       <MessageBanner ok={query.ok} error={query.error} success={successText} d={d} />
 
       {query.invite ? (
-        <section className="card card-pad mb-6 border-brand-200">
+        <section className="card card-pad mb-6 border-brand-200 dark:border-brand-500/30">
           <h2 className="section-title mb-1">{d.members.inviteCreated}</h2>
           <p className="muted mb-3">{d.members.inviteHint}</p>
           <input
@@ -68,7 +68,7 @@ export default async function MembersPage({
         <section className="card card-pad">
           <h2 className="section-title mb-4">{d.members.membersList}</h2>
 
-          <div className="mb-4 flex items-center gap-3 rounded-xl bg-brand-50 dark:bg-brand-500/10 p-3">
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
             <Avatar name={group.professor.fullName} />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">

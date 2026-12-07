@@ -47,7 +47,7 @@ export default async function NotificationsPage({
             <div
               key={notification.id}
               className={`card flex flex-col gap-3 p-4 sm:flex-row sm:items-start ${
-                notification.readAt ? "opacity-70" : "border-brand-200"
+                notification.readAt ? "opacity-70" : "border-brand-200 dark:border-brand-500/30"
               }`}
             >
               <span

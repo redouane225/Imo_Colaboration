@@ -41,7 +41,7 @@ export function LoginForm({
 
   return (
     <>
-      <form action={loginAction} className="mt-7 space-y-4">
+      <form action={loginAction} className="mt-6 space-y-[14px]">
         <div>
           <label className="label" htmlFor="email">
             {labels.email}
@@ -77,7 +77,7 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="absolute inset-y-0 right-1.5 my-auto grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               aria-label={showPassword ? labels.hidePassword : labels.showPassword}
               title={showPassword ? labels.hidePassword : labels.showPassword}
             >
@@ -114,11 +114,11 @@ export function LoginForm({
           </div>
         </div>
 
-        <SubmitButton className="btn-primary w-full py-3">{labels.signIn}</SubmitButton>
+        <SubmitButton className="btn-primary mt-1 w-full py-3.5">{labels.signIn}</SubmitButton>
       </form>
 
       {accounts.length > 0 ? (
-        <div className="mt-7 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/60">
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -138,11 +138,11 @@ export function LoginForm({
                   onClick={() => fill(account)}
                   className={`group flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition ${
                     active
-                      ? "border-brand-400 bg-white ring-2 ring-brand-200 dark:border-brand-500 dark:bg-slate-950 dark:ring-brand-500/20"
-                      : "border-transparent bg-white hover:border-slate-300 dark:bg-slate-950 dark:hover:border-slate-700"
+                      ? "border-brand-400 bg-[#fffdfa] ring-2 ring-brand-200 dark:border-brand-500 dark:bg-slate-950 dark:ring-brand-500/20"
+                      : "border-transparent bg-[#fffdfa] hover:border-slate-300 dark:bg-slate-950 dark:hover:border-slate-700"
                   }`}
                 >
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-900 text-[10px] font-bold text-white dark:bg-white dark:text-slate-900">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-100 text-[10px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-200">
                     {account.initials ?? account.label.slice(0, 2).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">

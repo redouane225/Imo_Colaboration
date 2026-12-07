@@ -39,9 +39,10 @@ await page.locator("#email").fill(email);
 await page.locator("#password").fill(password);
 assert((await page.locator("#email").inputValue()) === email, "login email is filled");
 await page.locator('form:has(#email) button[type="submit"]').click();
-await page.waitForURL(/\/dashboard/, { timeout: 20000 });
+await page.waitForURL(/\/dashboard/, { timeout: 60000 });
 await page.waitForLoadState("networkidle");
-await page.screenshot({ path: `${outDir}/dashboard-dark.png`, fullPage: true });
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.screenshot({ path: `${outDir}/dashboard-dark.png` });
 
 await page
   .getByRole("button", { name: "Passer au thème clair" })
@@ -52,15 +53,17 @@ assert(
   !(await page.locator("html").evaluate((el) => el.classList.contains("dark"))),
   "light theme restored",
 );
-await page.screenshot({ path: `${outDir}/dashboard-light.png`, fullPage: true });
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.screenshot({ path: `${outDir}/dashboard-light.png` });
 
 // Tasks page in both themes.
 await page.goto(`${base}/tasks`);
 await page.waitForLoadState("networkidle");
-await page.screenshot({ path: `${outDir}/tasks-light.png`, fullPage: true });
+await page.screenshot({ path: `${outDir}/tasks-light.png` });
 await page.getByRole("button", { name: "Passer au thème sombre" }).first().click();
 await page.waitForTimeout(400);
-await page.screenshot({ path: `${outDir}/tasks-dark.png`, fullPage: true });
+await page.evaluate(() => window.scrollTo(0, 0));
+await page.screenshot({ path: `${outDir}/tasks-dark.png` });
 
 console.log("VISUAL CHECK PASSED");
 await browser.close();

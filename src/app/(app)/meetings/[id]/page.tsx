@@ -232,9 +232,9 @@ export default async function MeetingDetailPage({
 
                 <div className="grid gap-2 sm:grid-cols-3">
                   {[
-                    { value: "AVAILABLE", label: d.status.available, className: "peer-checked:border-emerald-400 peer-checked:bg-emerald-50" },
-                    { value: "TENTATIVE", label: d.status.tentative, className: "peer-checked:border-amber-400 peer-checked:bg-amber-50" },
-                    { value: "UNAVAILABLE", label: d.status.unavailable, className: "peer-checked:border-rose-400 peer-checked:bg-rose-50" },
+                    { value: "AVAILABLE", label: d.status.available, className: "peer-checked:border-emerald-400 peer-checked:bg-emerald-50 dark:peer-checked:bg-emerald-500/15" },
+                    { value: "TENTATIVE", label: d.status.tentative, className: "peer-checked:border-amber-400 peer-checked:bg-amber-50 dark:peer-checked:bg-amber-500/15" },
+                    { value: "UNAVAILABLE", label: d.status.unavailable, className: "peer-checked:border-rose-400 peer-checked:bg-rose-50 dark:peer-checked:bg-rose-500/15" },
                   ].map((option) => (
                     <label
                       key={option.value}
@@ -416,7 +416,7 @@ export default async function MeetingDetailPage({
 
           {isProfessor ? (
             <>
-              <section className="card card-pad border-brand-200">
+              <section className="card card-pad border-brand-200 dark:border-brand-500/30">
                 <h2 className="section-title mb-2">{d.meetings.confirmMeeting}</h2>
                 {meeting.status === "CONFIRMED" || meeting.status === "COMPLETED" ? (
                   <p className="muted">{d.meetings.confirmSuccess}</p>
@@ -517,8 +517,10 @@ export default async function MeetingDetailPage({
               ) : null}
 
               {!["CANCELLED", "COMPLETED"].includes(meeting.status) ? (
-                <section className="card card-pad border-rose-200">
-                  <h2 className="section-title mb-2 text-rose-700">{d.meetings.cancelTitle}</h2>
+                <section className="card card-pad border-rose-200 dark:border-rose-500/30">
+                  <h2 className="section-title mb-2 text-rose-700 dark:text-rose-300">
+                    {d.meetings.cancelTitle}
+                  </h2>
                   <p className="muted mb-3">{d.meetings.cancelHint}</p>
                   <form action={cancelMeetingAction} className="space-y-3">
                     <input type="hidden" name="meetingId" value={meeting.id} />

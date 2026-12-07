@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "IMO dz — Suivi de projet",
@@ -11,8 +18,8 @@ const themeInit = `(function(){try{var t=null;try{t=localStorage.getItem("imo_th
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
-      <body>
+    <html lang="fr" className={inter.variable} suppressHydrationWarning>
+      <body className="font-sans">
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         {children}
       </body>

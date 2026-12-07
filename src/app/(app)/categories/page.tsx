@@ -73,7 +73,7 @@ export default async function CategoriesPage({
                         <input type="hidden" name="categoryId" value={category.id} />
                         <button
                           type="submit"
-                          className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                          className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10"
                           disabled={category.tasks.length > 0}
                           title={
                             category.tasks.length > 0
@@ -120,7 +120,7 @@ export default async function CategoriesPage({
                   id="color"
                   name="color"
                   type="color"
-                  defaultValue="#0d9488"
+                  defaultValue="#9e412c"
                   className="h-11 w-full cursor-pointer rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1"
                 />
               </div>

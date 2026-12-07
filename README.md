@@ -45,11 +45,13 @@ The SQLite demo seeds sample categories, tasks, meetings and the demo accounts l
 
 ## Design and themes
 
-- A refined teal + neutral palette with stronger contrast and clearer status colors.
-- **Light theme** (white surfaces, near-black primary actions) and **dark theme** (near-black surfaces, white primary actions).
+- Warm editorial design system: cream canvas, terracotta accent, olive/charcoal contrast, and **Inter** throughout.
+- Tailwind's `slate`, `brand`, `emerald`, `amber`, `rose` and `blue` ramps are remapped in `tailwind.config.ts` to warm tones, so every page shares the same palette.
+- **Light theme** (cream surfaces) and **dark theme** (warm charcoal surfaces) with a terracotta accent.
+- Sticky sidebar, workspace top bar, dashboard stat cards, a real weekly progress chart and a priority-task list.
 - The theme toggle is available on the login page, in the desktop sidebar and in the mobile header.
 - The preference is stored in `localStorage` (and a cookie fallback) and applied before the page paints, so there is no white flash on reload.
-- The login page includes a split-screen brand panel, password visibility toggle, and optional one-click demo account filling (shown only when `SHOW_DEMO_ACCOUNTS=true`).
+- The login page mirrors the reference design: cream sign-in form on the left, dark editorial panel with a weekly momentum preview on the right, password visibility toggle, and optional one-click demo account filling (shown only when `SHOW_DEMO_ACCOUNTS=true`).
 
 ## Demo accounts
 

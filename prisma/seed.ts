@@ -112,12 +112,12 @@ async function main() {
   });
 
   const categoryData = [
-    { name: "DB", color: "#0d9488" },
-    { name: "Frontend", color: "#2563eb" },
-    { name: "Backend", color: "#7c3aed" },
-    { name: "Documentation", color: "#d97706" },
-    { name: "Design", color: "#db2777" },
-    { name: "Presentation", color: "#0891b2" },
+    { name: "DB", color: "#9e412c" },
+    { name: "Frontend", color: "#5d766f" },
+    { name: "Backend", color: "#6c2c1c" },
+    { name: "Documentation", color: "#c9822c" },
+    { name: "Design", color: "#bb4f38" },
+    { name: "Presentation", color: "#7a8f55" },
   ];
 
   const categories: Record<string, string> = {};

@@ -169,7 +169,7 @@ export default async function TaskDetailPage({
           ) : null}
 
           {canReview ? (
-            <section className="card card-pad border-brand-200">
+            <section className="card card-pad border-brand-200 dark:border-brand-500/30">
               <h2 className="section-title mb-1">{d.tasks.professorReview}</h2>
               <p className="muted mb-4">
                 {d.tasks.submittedBy} {latestSubmission?.author.fullName} ·{" "}
@@ -345,8 +345,10 @@ export default async function TaskDetailPage({
           </section>
 
           {isProfessor ? (
-            <section className="card card-pad border-rose-200">
-              <h2 className="section-title mb-2 text-rose-700">{d.tasks.deleteTask}</h2>
+            <section className="card card-pad border-rose-200 dark:border-rose-500/30">
+              <h2 className="section-title mb-2 text-rose-700 dark:text-rose-300">
+                {d.tasks.deleteTask}
+              </h2>
               <p className="muted mb-4">{d.tasks.deleteWarning}</p>
               <form action={deleteTaskAction}>
                 <input type="hidden" name="taskId" value={task.id} />

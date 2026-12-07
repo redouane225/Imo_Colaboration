@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { Brand, BrandMark } from "@/components/ui";
 import type { Locale } from "@/lib/i18n";
 
 type NavItem = {
@@ -19,7 +20,7 @@ function Icon({ name }: { name: string }) {
   const common = {
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.8,
+    strokeWidth: 1.7,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
   };
@@ -28,9 +29,10 @@ function Icon({ name }: { name: string }) {
     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden="true" {...common}>
       {name === "home" && (
         <>
-          <path d="M3 10.5 12 3l9 7.5" />
-          <path d="M5 9.5V21h14V9.5" />
-          <path d="M9 21v-6h6v6" />
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
         </>
       )}
       {name === "tasks" && (
@@ -85,12 +87,14 @@ export function Sidebar({
   items,
   userName,
   roleLabel,
+  groupName,
   locale,
   initials,
 }: {
   items: NavItem[];
   userName: string;
   roleLabel: string;
+  groupName: string;
   locale: Locale;
   initials: string;
 }) {
@@ -101,82 +105,86 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden w-[260px] shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col dark:border-slate-800 dark:bg-slate-900/70">
-        <div className="flex items-center gap-3 px-6 py-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-800 text-sm font-bold text-white shadow-sm ring-1 ring-brand-700/20 dark:ring-brand-300/20">
-            IMO
+      <aside className="hidden w-[248px] shrink-0 border-r border-slate-200 bg-[#fffdfa] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto dark:border-slate-800 dark:bg-slate-900">
+        <div className="px-5 pb-5 pt-6">
+          <Brand name="IMO dz" tagline={roleLabel} />
+        </div>
+
+        <div className="mx-3 mb-5 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/40">
+          <div className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {groupName}
           </div>
-          <div>
-            <div className="text-base font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              IMO dz
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">{roleLabel}</div>
+          <div className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+            {locale === "fr" ? "Espace privé" : "Private workspace"}
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-2">
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                isActive(item.href)
-                  ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-              }`}
-            >
-              <span
-                className={
-                  isActive(item.href)
-                    ? "text-white dark:text-slate-900"
-                    : "text-slate-400 dark:text-slate-500"
-                }
+        <nav className="flex-1 space-y-1 px-3 pb-2">
+          <div className="eyebrow px-3 pb-2 pt-1">
+            {locale === "fr" ? "Espace de travail" : "Workspace"}
+          </div>
+          {items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-item ${active ? "nav-item-active" : "nav-item-idle"}`}
+                aria-current={active ? "page" : undefined}
               >
-                <Icon name={item.icon} />
-              </span>
-              <span className="flex-1">{item.label}</span>
-              {item.badge ? (
-                <span className="grid min-w-5 place-items-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[11px] font-bold text-white">
-                  {item.badge}
+                <span
+                  className={
+                    active
+                      ? "text-brand-600 dark:text-brand-300"
+                      : "text-slate-400 dark:text-slate-500"
+                  }
+                >
+                  <Icon name={item.icon} />
                 </span>
-              ) : null}
-            </Link>
-          ))}
+                <span className="flex-1">{item.label}</span>
+                {item.badge ? (
+                  <span className="grid min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-[#fffdfa]">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="border-t border-slate-200 p-3 dark:border-slate-800">
-          <div className="flex items-center gap-3 rounded-xl px-3 py-2">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white dark:bg-white dark:text-slate-900">
+          <div className="flex items-center gap-3 rounded-xl px-2 py-2">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-200">
               {initials}
-            </div>
+            </span>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold text-slate-800 dark:text-slate-200">
                 {userName}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">{roleLabel}</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">{roleLabel}</div>
             </div>
           </div>
-          <div className="mt-2 flex items-center justify-between gap-2 px-1">
+          <div className="mt-1 flex items-center justify-between gap-2 px-1">
             <div className="flex items-center gap-1">
               <ThemeSwitcher locale={locale} compact />
               <LanguageSwitcher locale={locale} />
             </div>
             <form action={logoutAction}>
               <button type="submit" className="btn-ghost btn-sm text-slate-500 dark:text-slate-400">
-                {locale === "fr" ? "Déconnexion" : "Log out"}
+                {locale === "fr" ? "Sortir" : "Log out"}
               </button>
             </form>
           </div>
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-950/90">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#fffdfa]/95 backdrop-blur lg:hidden dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-3 px-4 py-3">
-          <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-brand-500 to-brand-800 text-xs font-bold text-white">
-            IMO
-          </div>
+          <BrandMark className="h-9 w-9" />
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">IMO dz</div>
+            <div className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+              IMO dz
+            </div>
             <div className="truncate text-xs text-slate-500 dark:text-slate-400">{userName}</div>
           </div>
           <ThemeSwitcher locale={locale} compact />
@@ -188,25 +196,28 @@ export function Sidebar({
           </form>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
-          {items.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`relative flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
-                isActive(item.href)
-                  ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-              }`}
-            >
-              <Icon name={item.icon} />
-              {item.label}
-              {item.badge ? (
-                <span className="grid min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
-                  {item.badge}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+          {items.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${
+                  active
+                    ? "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                }`}
+              >
+                <Icon name={item.icon} />
+                {item.label}
+                {item.badge ? (
+                  <span className="grid min-w-4 place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-[#fffdfa]">
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            );
+          })}
         </nav>
       </header>
     </>
