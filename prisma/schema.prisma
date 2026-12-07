@@ -1,0 +1,289 @@
+// IMO dz — Prisma schema
+// Production uses PostgreSQL (Supabase). The local demo can use SQLite by
+// switching the provider back to "sqlite" and using DATABASE_URL="file:./dev.db".
+// String fields are used for statuses/roles so the schema stays portable.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------------------------------------
+// People and groups
+// ------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         String   @default("STUDENT") // PROFESSOR | STUDENT
+  locale       String   @default("fr") // fr | en
+  timezone     String   @default("Africa/Algiers")
+  createdAt    DateTime @default(now())
+
+  groupsAsProfessor   Group[]           @relation("GroupProfessor")
+  memberships         GroupMember[]
+  createdTasks        Task[]            @relation("TaskCreator")
+  assignedTasks       Task[]            @relation("TaskAssignee")
+  approvedTasks       Task[]            @relation("TaskApprover")
+  submissions         Submission[]      @relation("SubmissionAuthor")
+  reviewedSubmissions Submission[]      @relation("SubmissionReviewer")
+  comments            Comment[]
+  meetingResponses    MeetingResponse[]
+  availability        Availability[]
+  notifications       Notification[]
+  activityLogs        ActivityLog[]
+  createdMeetings     Meeting[]         @relation("MeetingCreator")
+}
+
+model Group {
+  id            String   @id @default(cuid())
+  name          String
+  professorId   String
+  timezone      String   @default("Africa/Algiers")
+  defaultLocale String   @default("fr")
+  createdAt     DateTime @default(now())
+
+  professor    User           @relation("GroupProfessor", fields: [professorId], references: [id])
+  members      GroupMember[]
+  categories   Category[]
+  tasks        Task[]
+  meetings     Meeting[]
+  comments     Comment[]
+  availability Availability[]
+  notifications Notification[]
+  activityLogs ActivityLog[]
+  invites      Invite[]
+
+  @@index([professorId])
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  userId   String
+  role     String   @default("MEMBER") // LEADER | MEMBER
+  joinedAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@index([userId])
+}
+
+model Invite {
+  id         String    @id @default(cuid())
+  groupId    String
+  email      String
+  token      String    @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+}
+
+// ------------------------------------------------------------
+// Work
+// ------------------------------------------------------------
+
+model Category {
+  id         String   @id @default(cuid())
+  groupId    String
+  name       String
+  color      String   @default("#0d9488")
+  orderIndex Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  group Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  tasks Task[]
+
+  @@unique([groupId, name])
+  @@index([groupId, orderIndex])
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  groupId      String
+  categoryId   String
+  title        String
+  description  String?
+  createdById  String
+  assigneeId   String?
+  status       String    @default("TODO") // TODO | IN_PROGRESS | SUBMITTED | CHANGES_REQUESTED | APPROVED
+  priority     String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  dueAt        DateTime?
+  weight       Int       @default(1)
+  submittedAt  DateTime?
+  approvedAt   DateTime?
+  approvedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  group      Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category   Category     @relation(fields: [categoryId], references: [id])
+  createdBy  User         @relation("TaskCreator", fields: [createdById], references: [id])
+  assignee   User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  approvedBy User?        @relation("TaskApprover", fields: [approvedById], references: [id])
+  submissions Submission[]
+  comments   Comment[]
+
+  @@index([groupId, status])
+  @@index([categoryId])
+  @@index([assigneeId])
+}
+
+model Submission {
+  id            String    @id @default(cuid())
+  taskId        String
+  authorId      String
+  note          String?
+  evidenceUrl   String?
+  status        String    @default("PENDING") // PENDING | APPROVED | CHANGES_REQUESTED
+  reviewerId    String?
+  reviewComment String?
+  createdAt     DateTime  @default(now())
+  reviewedAt    DateTime?
+
+  task     Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author   User  @relation("SubmissionAuthor", fields: [authorId], references: [id])
+  reviewer User? @relation("SubmissionReviewer", fields: [reviewerId], references: [id])
+
+  @@index([taskId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  groupId   String
+  authorId  String
+  taskId    String?
+  meetingId String?
+  body      String
+  createdAt DateTime @default(now())
+
+  group   Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author  User     @relation(fields: [authorId], references: [id])
+  task    Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  meeting Meeting? @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@index([meetingId])
+}
+
+// ------------------------------------------------------------
+// Meetings
+// ------------------------------------------------------------
+
+model Meeting {
+  id          String    @id @default(cuid())
+  groupId     String
+  title       String
+  description String?
+  durationMin Int       @default(60)
+  link        String?
+  status      String    @default("DRAFT") // DRAFT | AWAITING_RESPONSES | READY_TO_CONFIRM | CONFIRMED | NEEDS_RESCHEDULE | CANCELLED | COMPLETED
+  createdById String
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  group     Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User              @relation("MeetingCreator", fields: [createdById], references: [id])
+  proposals MeetingProposal[]
+  comments  Comment[]
+
+  @@index([groupId, status])
+}
+
+model MeetingProposal {
+  id        String   @id @default(cuid())
+  meetingId String
+  version   Int      @default(1)
+  startsAt  DateTime
+  endsAt    DateTime
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  meeting   Meeting           @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  responses MeetingResponse[]
+
+  @@unique([meetingId, version])
+}
+
+model MeetingResponse {
+  id                String    @id @default(cuid())
+  proposalId        String
+  userId            String
+  response          String    @default("PENDING") // PENDING | AVAILABLE | TENTATIVE | UNAVAILABLE
+  comment           String?
+  suggestedStartsAt DateTime?
+  suggestedEndsAt   DateTime?
+  respondedAt       DateTime?
+
+  proposal MeetingProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([proposalId, userId])
+  @@index([userId])
+}
+
+model Availability {
+  id        String   @id @default(cuid())
+  groupId   String
+  userId    String
+  date      String // YYYY-MM-DD in the group time zone
+  startMin  Int      // minutes from midnight
+  endMin    Int
+  createdAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId, date])
+  @@index([groupId, date])
+}
+
+// ------------------------------------------------------------
+// Notifications and audit
+// ------------------------------------------------------------
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  groupId   String?
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  groupId    String
+  actorId    String
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   String?
+  createdAt  DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  actor User  @relation(fields: [actorId], references: [id])
+
+  @@index([groupId, createdAt])
+}
