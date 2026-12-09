@@ -31,5 +31,9 @@ export async function markReadAction(formData: FormData) {
   }
   revalidatePath("/notifications");
   revalidatePath("/", "layout");
-  redirect(notification?.link ?? "/notifications");
+  const target =
+    notification?.link && notification.link.startsWith("/") && !notification.link.startsWith("//")
+      ? notification.link
+      : "/notifications";
+  redirect(target);
 }

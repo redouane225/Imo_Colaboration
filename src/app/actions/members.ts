@@ -9,25 +9,49 @@ import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { logActivity } from "@/lib/notify";
 
+const MAX_STUDENTS = 3;
+
 export async function inviteMemberAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");
 
   const email = String(formData.get("email") ?? "")
     .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .slice(0, 254);
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect("/members?error=invalidEmail");
   }
 
   const existingUser = await db.user.findUnique({ where: { email } });
+
   if (existingUser) {
     const membership = await db.groupMember.findUnique({
       where: { groupId_userId: { groupId: group.id, userId: existingUser.id } },
     });
     if (membership) redirect("/members?error=alreadyMember");
+    if (existingUser.role === "PROFESSOR") {
+      redirect("/members?error=cannotInviteProfessor");
+    }
+    if (group.members.length >= MAX_STUDENTS) redirect("/members?error=groupFull");
+
+    const member = await db.groupMember.create({
+      data: { groupId: group.id, userId: existingUser.id, role: "MEMBER" },
+    });
+    await logActivity({
+      groupId: group.id,
+      actorId: user.id,
+      action: "MEMBER_ADDED",
+      entityType: "GroupMember",
+      entityId: member.id,
+    });
+
+    revalidatePath("/members");
+    redirect("/members?ok=memberAdded");
   }
+
+  if (group.members.length >= MAX_STUDENTS) redirect("/members?error=groupFull");
 
   const pending = await db.invite.findFirst({
     where: { groupId: group.id, email, acceptedAt: null, expiresAt: { gt: new Date() } },
@@ -60,7 +84,7 @@ export async function removeMemberAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");
 
-  const membershipId = String(formData.get("membershipId") ?? "");
+  const membershipId = String(formData.get("membershipId") ?? "").slice(0, 64);
   const membership = await db.groupMember.findFirst({
     where: { id: membershipId, groupId: group.id },
   });
@@ -77,31 +101,4 @@ export async function removeMemberAction(formData: FormData) {
 
   revalidatePath("/members");
   redirect("/members?ok=memberRemoved");
-}
-
-export async function changeRoleAction(formData: FormData) {
-  const { user, group, isProfessor } = await getContext();
-  if (!isProfessor) redirect("/dashboard?error=notAuthorized");
-
-  const membershipId = String(formData.get("membershipId") ?? "");
-  const role = String(formData.get("role") ?? "MEMBER");
-  if (!["LEADER", "MEMBER"].includes(role)) redirect("/members?error=invalidInput");
-
-  const membership = await db.groupMember.findFirst({
-    where: { id: membershipId, groupId: group.id },
-  });
-  if (!membership) redirect("/members?error=notFound");
-
-  await db.groupMember.update({ where: { id: membership.id }, data: { role } });
-  await logActivity({
-    groupId: group.id,
-    actorId: user.id,
-    action: "ROLE_CHANGED",
-    entityType: "GroupMember",
-    entityId: membership.id,
-    metadata: role,
-  });
-
-  revalidatePath("/members");
-  redirect("/members?ok=roleUpdated");
 }

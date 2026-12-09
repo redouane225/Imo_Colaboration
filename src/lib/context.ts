@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { db } from "./db";
-import { requireUser } from "./session";
+import { requireUser, safeUserSelect } from "./session";
 import { getDict, isLocale, type Locale } from "./i18n";
 
 export const getContext = cache(async () => {
@@ -16,8 +16,11 @@ export const getContext = cache(async () => {
       OR: [{ professorId: user.id }, { members: { some: { userId: user.id } } }],
     },
     include: {
-      professor: true,
-      members: { include: { user: true }, orderBy: { joinedAt: "asc" } },
+      professor: { select: safeUserSelect },
+      members: {
+        include: { user: { select: safeUserSelect } },
+        orderBy: { joinedAt: "asc" },
+      },
       categories: { orderBy: { orderIndex: "asc" } },
     },
   });

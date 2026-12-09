@@ -104,7 +104,7 @@ export default async function InvitePage({
                     name="password"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
                     autoComplete="new-password"
                     className="input"
                   />

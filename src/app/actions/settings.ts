@@ -11,8 +11,10 @@ import { isLocale } from "@/lib/i18n";
 export async function updateSettingsAction(formData: FormData) {
   const { user } = await getContext();
 
-  const fullName = String(formData.get("fullName") ?? "").trim();
-  const locale = String(formData.get("locale") ?? "fr");
+  const fullName = String(formData.get("fullName") ?? "")
+    .trim()
+    .slice(0, 100);
+  const locale = String(formData.get("locale") ?? "fr").slice(0, 5);
 
   if (fullName.length < 2) redirect("/settings?error=nameRequired");
   if (!isLocale(locale)) redirect("/settings?error=invalidInput");

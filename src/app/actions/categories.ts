@@ -11,8 +11,12 @@ export async function createCategoryAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");
 
-  const name = String(formData.get("name") ?? "").trim();
-  const color = String(formData.get("color") ?? "#23706d").trim();
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
+  const color = String(formData.get("color") ?? "#9e412c")
+    .trim()
+    .slice(0, 7);
 
   if (!name) redirect("/categories?error=nameRequired");
   if (!/^#[0-9a-fA-F]{6}$/.test(color)) redirect("/categories?error=invalidInput");

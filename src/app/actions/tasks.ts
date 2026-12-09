@@ -8,20 +8,31 @@ import { db } from "@/lib/db";
 import { parseGroupDateTime } from "@/lib/format";
 import { logActivity, notify } from "@/lib/notify";
 
-function str(formData: FormData, key: string) {
-  return String(formData.get(key) ?? "").trim();
+function str(formData: FormData, key: string, max = 2000) {
+  return String(formData.get(key) ?? "")
+    .trim()
+    .slice(0, max);
+}
+
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export async function createTaskAction(formData: FormData) {
   const { user, group, isProfessor, students, d } = await getContext();
 
-  const title = str(formData, "title");
-  const description = str(formData, "description");
-  const categoryId = str(formData, "categoryId");
-  const assigneeId = str(formData, "assigneeId");
-  const priority = str(formData, "priority") || "MEDIUM";
-  const dueRaw = str(formData, "dueAt");
-  const weightRaw = Number(str(formData, "weight") || "1");
+  const title = str(formData, "title", 160);
+  const description = str(formData, "description", 5000);
+  const categoryId = str(formData, "categoryId", 64);
+  const assigneeId = str(formData, "assigneeId", 64);
+  const priority = str(formData, "priority", 20) || "MEDIUM";
+  const dueRaw = str(formData, "dueAt", 32);
+  const weightRaw = Number(str(formData, "weight", 10) || "1");
 
   if (!title) redirect("/tasks?new=1&error=titleRequired");
   if (!categoryId) redirect("/tasks?new=1&error=categoryRequired");
@@ -84,8 +95,8 @@ export async function createTaskAction(formData: FormData) {
 
 export async function updateTaskStatusAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
-  const taskId = str(formData, "taskId");
-  const status = str(formData, "status");
+  const taskId = str(formData, "taskId", 64);
+  const status = str(formData, "status", 20);
 
   const task = await db.task.findFirst({ where: { id: taskId, groupId: group.id } });
   if (!task) redirect("/tasks?error=notFound");
@@ -117,9 +128,9 @@ export async function updateTaskStatusAction(formData: FormData) {
 
 export async function submitTaskAction(formData: FormData) {
   const { user, group, d } = await getContext();
-  const taskId = str(formData, "taskId");
-  const note = str(formData, "note");
-  const evidenceUrl = str(formData, "evidenceUrl");
+  const taskId = str(formData, "taskId", 64);
+  const note = str(formData, "note", 5000);
+  const evidenceUrl = str(formData, "evidenceUrl", 2000);
 
   const task = await db.task.findFirst({
     where: { id: taskId, groupId: group.id },
@@ -130,7 +141,7 @@ export async function submitTaskAction(formData: FormData) {
   if (task.status === "APPROVED") redirect(`/tasks/${taskId}?error=alreadyApproved`);
   if (task.status === "SUBMITTED") redirect(`/tasks/${taskId}?error=taskNotSubmitted`);
 
-  if (evidenceUrl && !/^https?:\/\//i.test(evidenceUrl)) {
+  if (evidenceUrl && !isHttpUrl(evidenceUrl)) {
     redirect(`/tasks/${taskId}?error=invalidInput`);
   }
 
@@ -177,9 +188,9 @@ export async function reviewSubmissionAction(formData: FormData) {
   const { user, group, isProfessor, d } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");
 
-  const submissionId = str(formData, "submissionId");
-  const decision = str(formData, "decision");
-  const comment = str(formData, "comment");
+  const submissionId = str(formData, "submissionId", 64);
+  const decision = str(formData, "decision", 20);
+  const comment = str(formData, "comment", 5000);
 
   if (!["APPROVED", "CHANGES_REQUESTED"].includes(decision)) {
     redirect("/tasks?error=invalidInput");
@@ -242,7 +253,7 @@ export async function deleteTaskAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");
 
-  const taskId = str(formData, "taskId");
+  const taskId = str(formData, "taskId", 64);
   const task = await db.task.findFirst({ where: { id: taskId, groupId: group.id } });
   if (!task) redirect("/tasks?error=notFound");
 
@@ -262,8 +273,8 @@ export async function deleteTaskAction(formData: FormData) {
 
 export async function addTaskCommentAction(formData: FormData) {
   const { user, group, isProfessor, d } = await getContext();
-  const taskId = str(formData, "taskId");
-  const body = str(formData, "body");
+  const taskId = str(formData, "taskId", 64);
+  const body = str(formData, "body", 5000);
 
   const task = await db.task.findFirst({
     where: { id: taskId, groupId: group.id },

@@ -207,6 +207,7 @@ You should not see `.env` or `dev.db`.
 | `DATABASE_URL` | Supabase transaction pooler URL | Production, Preview, Development |
 | `DIRECT_URL` | Supabase session/direct URL | Production, Preview, Development |
 | `AUTH_SECRET` | the generated secret | Production, Preview, Development |
+| `APP_URL` | `https://your-app.vercel.app` (used for invite links) | Production |
 | `NODE_ENV` | `production` | Production (Vercel usually sets it automatically) |
 
 Do **not** set `SHOW_DEMO_ACCOUNTS=true` on the production deployment.
@@ -259,6 +260,10 @@ Use those values when running Prisma commands, or run the commands from a shell 
 - [ ] Language switching (FR/EN) and light/dark theme work.
 - [ ] Invite links are not publicly shared.
 - [ ] `AUTH_SECRET` is long, random and unique to production.
+- [ ] `APP_URL` matches the deployed domain (invite links use it).
+- [ ] Security headers are present (CSP, `X-Frame-Options: DENY`, HSTS).
+- [ ] Account lockout works after 5 failed logins.
+- [ ] The professor can change their password from Settings.
 - [ ] Backups are enabled (see below).
 
 You can also point the test scripts at the deployed URL by editing `base` in `scripts/smoke.mjs` / `scripts/e2e.mjs`, or by setting it through an environment variable if you refactor them.
@@ -273,6 +278,7 @@ You can also point the test scripts at the deployed URL by editing `base` in `sc
 - Keep the Supabase database password private.
 - If you later add `supabase-js` in the browser, enable RLS on every table and write explicit policies.
 - Rotate the database password and `AUTH_SECRET` if either leaks. Rotating `AUTH_SECRET` logs everyone out.
+- After rotating the database password, update **both** `DATABASE_URL` (port 6543) and `DIRECT_URL` (port 5432). If only one is updated, `prisma db push` can succeed while the running app fails with "database credentials are not valid".
 
 ---
 
@@ -351,11 +357,13 @@ Neon works the same way: copy the pooled connection string into `DATABASE_URL`, 
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Runtime database connection (pooled in production) |
 | `DIRECT_URL` | Production | Direct/session connection for schema operations |
-| `AUTH_SECRET` | Yes | Signs the JWT session cookie |
+| `AUTH_SECRET` | Yes | Signs the JWT session cookie (must be 32+ chars in production) |
+| `APP_URL` | Production | Public URL used to build invitation links |
 | `SHOW_DEMO_ACCOUNTS` | Optional | Set `true` only on a demo deployment; omit in production |
 | `PROFESSOR_EMAIL` | Bootstrap only | First professor email |
 | `PROFESSOR_PASSWORD` | Bootstrap only | First professor password (8+ characters) |
 | `PROFESSOR_NAME` | Optional | Display name |
 | `GROUP_NAME` | Optional | Group name (default `IMO dz`) |
+| `RESET_EMAIL` / `RESET_PASSWORD` | Reset only | Used by `npm run reset:password` |
 
 Local demo values are documented in `README.md`. Production values must never be committed.

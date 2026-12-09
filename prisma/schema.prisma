@@ -25,6 +25,8 @@ model User {
   role         String   @default("STUDENT") // PROFESSOR | STUDENT
   locale       String   @default("fr") // fr | en
   timezone     String   @default("Africa/Algiers")
+  failedLoginCount Int  @default(0)
+  lockedUntil  DateTime?
   createdAt    DateTime @default(now())
 
   groupsAsProfessor   Group[]           @relation("GroupProfessor")

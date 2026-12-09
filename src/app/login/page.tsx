@@ -5,7 +5,7 @@ import { Brand } from "@/components/ui";
 import { getLocaleFor } from "@/lib/context";
 import { getDict } from "@/lib/i18n";
 
-const errorKeys = new Set(["invalid", "missing"]);
+const errorKeys = new Set(["invalid", "missing", "locked"]);
 
 const BARS = [26, 42, 36, 68, 56, 90, 110, 102, 131, 157, 142, 182];
 
@@ -96,7 +96,11 @@ export default async function LoginPage({
 
               {error ? (
                 <div className="alert-error mb-5">
-                  {error === "invalid" ? d.auth.invalidCredentials : d.errors.missingFields}
+                  {error === "invalid"
+                    ? d.auth.invalidCredentials
+                    : error === "locked"
+                      ? d.errors.tooManyAttempts
+                      : d.errors.missingFields}
                 </div>
               ) : null}
 

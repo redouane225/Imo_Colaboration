@@ -1,3 +1,4 @@
+import { changePasswordAction } from "@/app/actions/auth";
 import { updateSettingsAction } from "@/app/actions/settings";
 import { SubmitButton } from "@/components/SubmitButton";
 import { MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
@@ -11,7 +12,12 @@ export default async function SettingsPage({
   const query = await searchParams;
   const { user, isProfessor, d } = await getContext();
 
-  const successText = query.ok === "saved" ? d.settings.saved : undefined;
+  const successText =
+    query.ok === "saved"
+      ? d.settings.saved
+      : query.ok === "passwordChanged"
+        ? d.settings.passwordChanged
+        : undefined;
 
   return (
     <div>
@@ -20,7 +26,8 @@ export default async function SettingsPage({
       <MessageBanner ok={query.ok} error={query.error} success={successText} d={d} />
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <section className="card card-pad">
+        <div className="space-y-6">
+          <section className="card card-pad">
           <h2 className="section-title mb-4">{d.settings.profile}</h2>
           <form action={updateSettingsAction} className="space-y-4">
             <div>
@@ -55,6 +62,58 @@ export default async function SettingsPage({
             <SubmitButton className="btn-primary">{d.settings.save}</SubmitButton>
           </form>
         </section>
+
+        <section className="card card-pad">
+          <h2 className="section-title mb-4">{d.settings.passwordSection}</h2>
+          <form action={changePasswordAction} className="space-y-4">
+            <div>
+              <label className="label" htmlFor="currentPassword">
+                {d.settings.currentPassword}
+              </label>
+              <input
+                id="currentPassword"
+                name="currentPassword"
+                type="password"
+                required
+                autoComplete="current-password"
+                className="input"
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="newPassword">
+                {d.settings.newPassword}
+              </label>
+              <input
+                id="newPassword"
+                name="newPassword"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                className="input"
+              />
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {d.settings.passwordHint}
+              </p>
+            </div>
+            <div>
+              <label className="label" htmlFor="confirmPassword">
+                {d.settings.confirmPassword}
+              </label>
+              <input
+                id="confirmPassword"
+                name="confirmPassword"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                className="input"
+              />
+            </div>
+            <SubmitButton className="btn-primary">{d.settings.changePassword}</SubmitButton>
+          </form>
+        </section>
+        </div>
 
         <aside className="space-y-4">
           <section className="card card-pad">

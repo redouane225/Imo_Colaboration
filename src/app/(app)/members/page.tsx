@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 
 import {
-  changeRoleAction,
   inviteMemberAction,
   removeMemberAction,
 } from "@/app/actions/members";
@@ -36,13 +35,15 @@ export default async function MembersPage({
   const headerList = await headers();
   const host = headerList.get("host") ?? "localhost:3000";
   const proto = headerList.get("x-forwarded-proto") ?? "http";
-  const baseUrl = `${proto}://${host}`;
+  const baseUrl =
+    process.env.APP_URL?.replace(/\/$/, "") ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `${proto}://${host}`);
 
   const successText =
     query.ok === "memberRemoved"
       ? d.members.memberRemoved
-      : query.ok === "roleUpdated"
-        ? d.members.roleUpdated
+      : query.ok === "memberAdded"
+        ? d.members.memberAdded
         : undefined;
 
   return (
@@ -97,18 +98,6 @@ export default async function MembersPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={member.role} d={d} />
-                  <form action={changeRoleAction} className="flex items-center gap-1">
-                    <input type="hidden" name="membershipId" value={member.id} />
-                    <select
-                      name="role"
-                      defaultValue={member.role}
-                      className="input w-auto py-1.5 text-xs"
-                    >
-                      <option value="MEMBER">{d.members.member}</option>
-                      <option value="LEADER">{d.members.leader}</option>
-                    </select>
-                    <SubmitButton className="btn-ghost btn-sm">{d.common.save}</SubmitButton>
-                  </form>
                   <form action={removeMemberAction}>
                     <input type="hidden" name="membershipId" value={member.id} />
                     <SubmitButton className="btn-ghost btn-sm text-rose-600">

@@ -70,14 +70,14 @@ Emails are not sent in the MVP. Instead, invitations and meeting links are surfa
 
 ## Available flows
 
-- **Auth**: email/password login with an HTTP-only JWT cookie (`jose` + `bcryptjs`), logout, invitation acceptance, and per-user language preference.
+- **Auth**: email/password login with an HTTP-only JWT cookie (`jose` + `bcryptjs`), logout, invitation acceptance, and per-user language preference. Failed logins are rate-limited by locking the account for 15 minutes after 5 attempts, and users can change their own password from Settings.
 - **Tasks**: create under a category, assign to a student, set an optional due date, move through `TODO → IN_PROGRESS → SUBMITTED → APPROVED` (or `CHANGES_REQUESTED`), attach an evidence URL and a note, comment, and delete.
 - **Professor review**: approve a submission or request changes, with a required comment for change requests. Only the professor can review, and only the assigned student can submit.
-- **Meetings**: professor creates a meeting with an external link and a first proposal. Students respond `AVAILABLE`, `TENTATIVE`, or `UNAVAILABLE`; `UNAVAILABLE` requires a comment and allows suggesting a new start/end. The professor can adopt a suggestion (creating a new proposal version and resetting responses), reschedule, cancel, or complete the meeting. Confirmation is disabled until all students are available.
+- **Meetings**: professor creates a meeting with an external link and a first proposal. Students respond `AVAILABLE`, `TENTATIVE`, or `UNAVAILABLE`; `UNAVAILABLE` requires a comment and allows suggesting a new start/end. The professor can adopt a suggestion (creating a new proposal version and resetting responses), reschedule, cancel, or complete the meeting. Confirmation is disabled until all students are available. Responses are frozen once a meeting is confirmed, cancelled, or completed.
 - **Availability**: students publish weekly availability slots; the professor gets a group overview.
 - **Notifications**: role-aware in-app notifications with per-item and mark-all-read actions.
-- **Members & invites**: professor can invite students by email and manage the group.
-- **Settings**: display name and interface language.
+- **Members & invites**: professor can invite students by email and manage the group (maximum 3 students).
+- **Settings**: display name, interface language, and password change.
 - **Activity log**: key actions are recorded in the database.
 
 ## Scripts
@@ -92,6 +92,7 @@ npm run db:push    # apply schema changes
 npm run db:seed    # reseed demo data (deletes existing data)
 npm run db:studio  # Prisma Studio
 npm run bootstrap  # create the first professor + group without deleting data
+npm run reset:password # emergency password reset (RESET_EMAIL + RESET_PASSWORD)
 npm run test:smoke # authenticated page-render smoke test
 npm run test:e2e   # full browser flow
 npm run test:visual        # light/dark theme + screenshot check
@@ -141,4 +142,6 @@ scripts/
 
 - File uploads are represented by **evidence links** rather than stored files in this MVP.
 - Production data lives in a hosted PostgreSQL database (Supabase by default). SQLite remains an optional offline demo; serverless deployment (e.g. Vercel) requires PostgreSQL because the filesystem is not persistent.
-- There is exactly one group. The `Student Leader` role exists in the schema as optional but is not used; all three students have equal permissions.
+- There is exactly one group, with a maximum of 3 students and equal permissions for all of them.
+- Security defaults: HTTP-only session cookie, bcrypt cost 12, account lockout after 5 failed logins, server-side role checks on every action, strict security headers (CSP, HSTS in production, `X-Frame-Options: DENY`), and a startup check that refuses to run in production without a strong `AUTH_SECRET`.
+- If a user forgets their password, the professor (or the operator) can run `npm run reset:password` with `RESET_EMAIL` and `RESET_PASSWORD`; it also clears the lockout.

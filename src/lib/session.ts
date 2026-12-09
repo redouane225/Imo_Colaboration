@@ -8,9 +8,30 @@ import { SignJWT, jwtVerify } from "jose";
 import { db } from "./db";
 
 const COOKIE_NAME = "imo_session";
-const secret = new TextEncoder().encode(
-  process.env.AUTH_SECRET || "imo-dz-dev-secret-change-me",
-);
+const DEV_SECRET = "imo-dz-dev-secret-change-me";
+
+const secretValue = process.env.AUTH_SECRET;
+
+if (process.env.NODE_ENV === "production") {
+  if (!secretValue || secretValue.length < 32 || secretValue === DEV_SECRET) {
+    throw new Error(
+      "AUTH_SECRET must be set to a random string of at least 32 characters in production.",
+    );
+  }
+}
+
+const secret = new TextEncoder().encode(secretValue || DEV_SECRET);
+
+/** Fields that are safe to expose to server components (never passwordHash). */
+export const safeUserSelect = {
+  id: true,
+  email: true,
+  fullName: true,
+  role: true,
+  locale: true,
+  timezone: true,
+  createdAt: true,
+} as const;
 
 export async function createSession(userId: string) {
   const token = await new SignJWT({ sub: userId })
@@ -43,7 +64,10 @@ export const getSessionUser = cache(async () => {
     const { payload } = await jwtVerify(token, secret);
     const userId = payload.sub;
     if (!userId) return null;
-    return await db.user.findUnique({ where: { id: userId } });
+    return await db.user.findUnique({
+      where: { id: userId },
+      select: safeUserSelect,
+    });
   } catch {
     return null;
   }
