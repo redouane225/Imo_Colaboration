@@ -35,7 +35,13 @@ async function main() {
 
   const professor = await db.user.upsert({
     where: { email },
-    update: { passwordHash, fullName, role: "PROFESSOR" },
+    update: {
+      passwordHash,
+      fullName,
+      role: "PROFESSOR",
+      failedLoginCount: 0,
+      lockedUntil: null,
+    },
     create: {
       email,
       passwordHash,
