@@ -245,7 +245,7 @@ Use those values when running Prisma commands, or run the commands from a shell 
 2. Add your domain, for example `imo-dz.com` or `app.imo-dz.com`.
 3. Create the DNS records Vercel shows (usually an `A` record for the apex and a `CNAME` for `www`).
 4. Wait for DNS propagation. Vercel issues the HTTPS certificate automatically.
-5. Update `AUTH_SECRET`? No. Cookies work on the new domain automatically because they are host-only and `secure` in production.
+5. Update `APP_URL` to the new domain and redeploy so invitation links point at it. You do **not** need to change `AUTH_SECRET`; cookies are host-only and `secure` in production.
 
 ---
 
@@ -320,8 +320,8 @@ These are not required for the current MVP:
 
 - **Real file uploads**: use Supabase Storage, create a private bucket, upload from a server action, and store the object path instead of an evidence URL.
 - **Email notifications**: integrate Resend or Supabase Edge Functions to send invite links and meeting reminders.
-- **Password reset**: add a reset-token table and an email provider.
-- **Rate limiting**: add a login attempt limit (Upstash Redis or a simple database counter).
+- **Self-service password reset by email**: add a reset-token table and an email provider. Until then, the professor is reset manually with `npm run reset:password`, and members change their own password from **Settings**.
+- **Global rate limiting**: login lockout (5 failures → 15 minutes) is built in. Add Upstash Redis or Vercel WAF rules if you also need to throttle across IPs.
 - **Audit exports**: expose the activity log as CSV.
 - **Multiple groups**: the current schema and UI assume one group; this would require a group selector and stricter authorization.
 
