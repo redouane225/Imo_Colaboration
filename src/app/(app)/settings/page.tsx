@@ -39,6 +39,7 @@ export default async function SettingsPage({
                 name="fullName"
                 required
                 minLength={2}
+                maxLength={100}
                 defaultValue={user.fullName}
                 className="input"
               />
@@ -89,6 +90,7 @@ export default async function SettingsPage({
                 type="password"
                 required
                 minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
                 className="input"
               />
@@ -106,6 +108,7 @@ export default async function SettingsPage({
                 type="password"
                 required
                 minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
                 className="input"
               />

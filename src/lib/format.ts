@@ -77,9 +77,9 @@ export function minutesToTime(minutes: number) {
 }
 
 export function timeToMinutes(value: string) {
-  const [h, m] = value.split(":").map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
 export function addDays(date: Date, days: number) {

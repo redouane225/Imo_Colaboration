@@ -10,6 +10,7 @@ import {
   rescheduleMeetingAction,
   respondMeetingAction,
 } from "@/app/actions/meetings";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar, BackLink, MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
@@ -50,10 +51,13 @@ export default async function MeetingDetailPage({
   const active = meeting.proposals.find((proposal) => proposal.isActive) ?? meeting.proposals[0];
   const myResponse = active?.responses.find((response) => response.userId === user.id);
   const isStudentParticipant = students.some((student) => student.userId === user.id);
+  const currentStudentIds = new Set(students.map((student) => student.userId));
+  const currentResponses =
+    active?.responses.filter((response) => currentStudentIds.has(response.userId)) ?? [];
   const allAvailable =
-    !!active &&
-    active.responses.length === students.length &&
-    active.responses.every((response) => response.response === "AVAILABLE");
+    students.length > 0 &&
+    currentResponses.length === students.length &&
+    currentResponses.every((response) => response.response === "AVAILABLE");
   const canConfirm =
     isProfessor &&
     allAvailable &&
@@ -64,9 +68,9 @@ export default async function MeetingDetailPage({
     !!active &&
     !["CONFIRMED", "CANCELLED", "COMPLETED"].includes(meeting.status);
 
-  const suggestions = active?.responses.filter(
+  const suggestions = currentResponses.filter(
     (response) => response.suggestedStartsAt && response.suggestedEndsAt,
-  ) ?? [];
+  );
 
   const defaultStart = parseGroupDateTime(`${dayKey(addDays(new Date(), 1))}T17:00`);
   const defaultEnd = parseGroupDateTime(`${dayKey(addDays(new Date(), 1))}T18:00`);
@@ -400,7 +404,7 @@ export default async function MeetingDetailPage({
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-slate-500 dark:text-slate-400">{d.status.available}</span>
                 <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                  {active?.responses.filter((response) => response.response === "AVAILABLE").length ?? 0}
+                  {currentResponses.filter((response) => response.response === "AVAILABLE").length}
                 </span>
               </div>
               {meeting.confirmedAt ? (
@@ -418,7 +422,9 @@ export default async function MeetingDetailPage({
             <>
               <section className="card card-pad border-brand-200 dark:border-brand-500/30">
                 <h2 className="section-title mb-2">{d.meetings.confirmMeeting}</h2>
-                {meeting.status === "CONFIRMED" || meeting.status === "COMPLETED" ? (
+                {meeting.status === "CANCELLED" || meeting.status === "COMPLETED" ? (
+                  <p className="muted">{d.meetings.noFurtherActions}</p>
+                ) : meeting.status === "CONFIRMED" ? (
                   <p className="muted">{d.meetings.confirmSuccess}</p>
                 ) : (
                   <>
@@ -442,43 +448,45 @@ export default async function MeetingDetailPage({
                 )}
               </section>
 
-              <section className="card card-pad">
-                <h2 className="section-title mb-3">{d.meetings.rescheduleTitle}</h2>
-                <form action={rescheduleMeetingAction} className="space-y-3">
-                  <input type="hidden" name="meetingId" value={meeting.id} />
-                  <div>
-                    <label className="label" htmlFor="startsAt">
-                      {d.meetings.startTime}
-                    </label>
-                    <input
-                      id="startsAt"
-                      name="startsAt"
-                      type="datetime-local"
-                      required
-                      className="input"
-                      defaultValue={defaultStart ? toInputDateTime(defaultStart) : undefined}
-                    />
-                  </div>
-                  <div>
-                    <label className="label" htmlFor="endsAt">
-                      {d.meetings.endTime}
-                    </label>
-                    <input
-                      id="endsAt"
-                      name="endsAt"
-                      type="datetime-local"
-                      required
-                      className="input"
-                      defaultValue={defaultEnd ? toInputDateTime(defaultEnd) : undefined}
-                    />
-                  </div>
-                  <SubmitButton className="btn-secondary w-full">
-                    {d.meetings.reschedule}
-                  </SubmitButton>
-                </form>
-              </section>
+              {!["CANCELLED", "COMPLETED"].includes(meeting.status) ? (
+                <section className="card card-pad">
+                  <h2 className="section-title mb-3">{d.meetings.rescheduleTitle}</h2>
+                  <form action={rescheduleMeetingAction} className="space-y-3">
+                    <input type="hidden" name="meetingId" value={meeting.id} />
+                    <div>
+                      <label className="label" htmlFor="startsAt">
+                        {d.meetings.startTime}
+                      </label>
+                      <input
+                        id="startsAt"
+                        name="startsAt"
+                        type="datetime-local"
+                        required
+                        className="input"
+                        defaultValue={defaultStart ? toInputDateTime(defaultStart) : undefined}
+                      />
+                    </div>
+                    <div>
+                      <label className="label" htmlFor="endsAt">
+                        {d.meetings.endTime}
+                      </label>
+                      <input
+                        id="endsAt"
+                        name="endsAt"
+                        type="datetime-local"
+                        required
+                        className="input"
+                        defaultValue={defaultEnd ? toInputDateTime(defaultEnd) : undefined}
+                      />
+                    </div>
+                    <SubmitButton className="btn-secondary w-full">
+                      {d.meetings.reschedule}
+                    </SubmitButton>
+                  </form>
+                </section>
+              ) : null}
 
-              {suggestions.length > 0 ? (
+              {!["CANCELLED", "COMPLETED"].includes(meeting.status) && suggestions.length > 0 ? (
                 <section className="card card-pad">
                   <h2 className="section-title mb-3">{d.meetings.suggestedTimes}</h2>
                   <div className="space-y-3">
@@ -530,9 +538,12 @@ export default async function MeetingDetailPage({
                       className="textarea"
                       placeholder={d.meetings.cancelReason}
                     />
-                    <SubmitButton className="btn-danger w-full">
+                    <ConfirmSubmitButton
+                      className="btn-danger w-full"
+                      message={d.meetings.cancelConfirm}
+                    >
                       {d.meetings.cancelMeeting}
-                    </SubmitButton>
+                    </ConfirmSubmitButton>
                   </form>
                 </section>
               ) : null}

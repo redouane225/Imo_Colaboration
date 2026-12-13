@@ -26,7 +26,15 @@ export default async function InvitePage({
     include: { group: true },
   });
 
-  const valid = invite && !invite.acceptedAt && invite.expiresAt > new Date();
+  const now = new Date();
+  const state = !invite
+    ? "invalid"
+    : invite.acceptedAt
+      ? "used"
+      : invite.expiresAt <= now
+        ? "expired"
+        : "valid";
+  const valid = state === "valid";
 
   return (
     <main className="app-bg flex min-h-screen items-center justify-center px-5 py-10">
@@ -40,12 +48,18 @@ export default async function InvitePage({
         </div>
 
         <div className="card card-pad">
-          {!valid ? (
+          {!valid || !invite ? (
             <>
               <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
                 {d.auth.inviteTitle}
               </h1>
-              <div className="alert-error mt-4">{d.auth.invalidInvite}</div>
+              <div className="alert-error mt-4">
+                {state === "used"
+                  ? `${d.auth.inviteUsed} ${d.auth.inviteUsedHint}`
+                  : state === "expired"
+                    ? `${d.members.inviteExpired} ${d.auth.inviteExpiredHint}`
+                    : d.auth.invalidInvite}
+              </div>
               <Link href="/login" className="btn-secondary mt-5 w-full">
                 {d.auth.loginCta}
               </Link>
@@ -63,9 +77,13 @@ export default async function InvitePage({
                 <div className="alert-error mt-4">
                   {error === "password"
                     ? d.errors.passwordTooShort
-                    : error === "exists"
-                      ? d.auth.accountExists
-                      : d.errors.missingFields}
+                    : error === "passwordTooLong"
+                      ? d.errors.passwordTooLong
+                      : error === "name"
+                        ? d.errors.nameRequired
+                        : error === "exists"
+                          ? d.auth.accountExists
+                          : d.errors.missingFields}
                 </div>
               ) : null}
 
@@ -80,6 +98,7 @@ export default async function InvitePage({
                     name="fullName"
                     required
                     minLength={2}
+                    maxLength={100}
                     className="input"
                     placeholder="Sara Ahmed"
                   />
@@ -105,6 +124,7 @@ export default async function InvitePage({
                     type="password"
                     required
                     minLength={8}
+                    maxLength={72}
                     autoComplete="new-password"
                     className="input"
                   />

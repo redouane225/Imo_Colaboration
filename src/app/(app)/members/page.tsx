@@ -3,7 +3,10 @@ import { headers } from "next/headers";
 import {
   inviteMemberAction,
   removeMemberAction,
+  revokeInviteAction,
 } from "@/app/actions/members";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
+import { CopyButton } from "@/components/CopyButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar, MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
@@ -28,7 +31,7 @@ export default async function MembersPage({
   }
 
   const invites = await db.invite.findMany({
-    where: { groupId: group.id, acceptedAt: null, expiresAt: { gt: new Date() } },
+    where: { groupId: group.id, acceptedAt: null },
     orderBy: { createdAt: "desc" },
   });
 
@@ -44,7 +47,9 @@ export default async function MembersPage({
       ? d.members.memberRemoved
       : query.ok === "memberAdded"
         ? d.members.memberAdded
-        : undefined;
+        : query.ok === "inviteRevoked"
+          ? d.members.inviteRevoked
+          : undefined;
 
   return (
     <div>
@@ -56,11 +61,19 @@ export default async function MembersPage({
         <section className="card card-pad mb-6 border-brand-200 dark:border-brand-500/30">
           <h2 className="section-title mb-1">{d.members.inviteCreated}</h2>
           <p className="muted mb-3">{d.members.inviteHint}</p>
-          <input
-            readOnly
-            value={`${baseUrl}/invite/${query.invite}`}
-            className="input font-mono text-xs"
-          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              readOnly
+              value={`${baseUrl}/invite/${query.invite}`}
+              className="input font-mono text-xs"
+            />
+            <CopyButton
+              value={`${baseUrl}/invite/${query.invite}`}
+              label={d.members.copyLink}
+              copiedLabel={d.common.copied}
+              className="btn-secondary shrink-0"
+            />
+          </div>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{d.members.copyHint}</p>
         </section>
       ) : null}
@@ -100,9 +113,12 @@ export default async function MembersPage({
                   <StatusBadge status={member.role} d={d} />
                   <form action={removeMemberAction}>
                     <input type="hidden" name="membershipId" value={member.id} />
-                    <SubmitButton className="btn-ghost btn-sm text-rose-600">
+                    <ConfirmSubmitButton
+                      className="btn-ghost btn-sm text-rose-600"
+                      message={d.members.removeConfirm}
+                    >
                       {d.members.remove}
-                    </SubmitButton>
+                    </ConfirmSubmitButton>
                   </form>
                 </div>
               </div>
@@ -138,19 +154,45 @@ export default async function MembersPage({
               <p className="muted">{d.members.noInvites}</p>
             ) : (
               <div className="space-y-3">
-                {invites.map((invite) => (
-                  <div key={invite.id} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
-                    <div className="text-sm font-medium text-slate-800 dark:text-slate-200">{invite.email}</div>
-                    <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {d.members.expiresOn} {formatDate(invite.expiresAt, locale)}
+                {invites.map((invite) => {
+                  const expired = invite.expiresAt <= new Date();
+                  const link = `${baseUrl}/invite/${invite.token}`;
+                  return (
+                    <div key={invite.id} className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+                          {invite.email}
+                        </div>
+                        {expired ? <span className="badge-slate">{d.members.expired}</span> : null}
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {d.members.expiresOn} {formatDate(invite.expiresAt, locale)}
+                      </div>
+                      <input
+                        readOnly
+                        value={link}
+                        className="input mt-2 font-mono text-[11px]"
+                      />
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <CopyButton
+                          value={link}
+                          label={d.members.copyLink}
+                          copiedLabel={d.common.copied}
+                          className={expired ? "btn-ghost btn-sm" : "btn-secondary btn-sm"}
+                        />
+                        <form action={revokeInviteAction}>
+                          <input type="hidden" name="inviteId" value={invite.id} />
+                          <ConfirmSubmitButton
+                            className="btn-ghost btn-sm text-rose-600"
+                            message={d.members.revokeConfirm}
+                          >
+                            {d.members.revokeInvite}
+                          </ConfirmSubmitButton>
+                        </form>
+                      </div>
                     </div>
-                    <input
-                      readOnly
-                      value={`${baseUrl}/invite/${invite.token}`}
-                      className="input mt-2 font-mono text-[11px]"
-                    />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

@@ -69,6 +69,30 @@ async function main() {
     });
   }
 
+  // Give a brand-new group a sensible starting taxonomy so students can
+  // create tasks immediately after the professor's first sign-in.
+  const groupId = group.id;
+  const categoryCount = await db.category.count({ where: { groupId } });
+  if (categoryCount === 0) {
+    const defaults = [
+      { name: "DB", color: "#9e412c" },
+      { name: "Frontend", color: "#5d766f" },
+      { name: "Backend", color: "#6c2c1c" },
+      { name: "Documentation", color: "#c9822c" },
+      { name: "Design", color: "#bb4f38" },
+      { name: "Presentation", color: "#7a8f55" },
+    ];
+    await db.category.createMany({
+      data: defaults.map((category, index) => ({
+        groupId,
+        name: category.name,
+        color: category.color,
+        orderIndex: index,
+      })),
+    });
+    console.log(`Starter categories created: ${defaults.map((category) => category.name).join(", ")}`);
+  }
+
   console.log("Bootstrap complete.");
   console.log(`Professor: ${professor.email}`);
   console.log(`Group:     ${group.name} (${group.id})`);

@@ -20,6 +20,7 @@ const csp = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: rootDir,
+  poweredByHeader: false,
   devIndicators: {
     position: "bottom-right",
   },

@@ -25,7 +25,7 @@ export const getContext = cache(async () => {
     },
   });
 
-  if (!group) redirect("/login");
+  if (!group) redirect("/login?error=notmember");
 
   const isProfessor = group.professorId === user.id;
   const membership = group.members.find((member) => member.userId === user.id) ?? null;

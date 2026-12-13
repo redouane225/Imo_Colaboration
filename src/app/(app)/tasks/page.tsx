@@ -36,7 +36,8 @@ export default async function TasksPage({
     db.category.findMany({ where: { groupId: group.id }, orderBy: { orderIndex: "asc" } }),
   ]);
 
-  const showForm = params.new === "1" || tasks.length === 0;
+  const hasFilters = Boolean(params.status || params.category || params.mine);
+  const showForm = params.new === "1" || (!hasFilters && tasks.length === 0);
   const assignees = [
     { id: group.professorId, name: `${group.professor.fullName} (${d.status.professor})` },
     ...students.map((student) => ({ id: student.userId, name: student.user.fullName })),

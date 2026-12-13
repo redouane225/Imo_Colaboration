@@ -8,6 +8,7 @@ import {
   submitTaskAction,
   updateTaskStatusAction,
 } from "@/app/actions/tasks";
+import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar, BackLink, MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
@@ -352,7 +353,12 @@ export default async function TaskDetailPage({
               <p className="muted mb-4">{d.tasks.deleteWarning}</p>
               <form action={deleteTaskAction}>
                 <input type="hidden" name="taskId" value={task.id} />
-                <SubmitButton className="btn-danger w-full">{d.tasks.deleteTask}</SubmitButton>
+                <ConfirmSubmitButton
+                  className="btn-danger w-full"
+                  message={d.tasks.deleteWarning}
+                >
+                  {d.tasks.deleteTask}
+                </ConfirmSubmitButton>
               </form>
             </section>
           ) : null}

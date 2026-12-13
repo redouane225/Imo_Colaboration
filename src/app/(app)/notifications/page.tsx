@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { markAllReadAction, markReadAction } from "@/app/actions/notifications";
 import { SubmitButton } from "@/components/SubmitButton";
 import { EmptyState, MessageBanner, PageHeader } from "@/components/ui";
@@ -73,9 +71,10 @@ export default async function NotificationsPage({
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {notification.link ? (
-                  <Link href={notification.link} className="btn-secondary btn-sm">
-                    {d.common.view}
-                  </Link>
+                  <form action={markReadAction}>
+                    <input type="hidden" name="notificationId" value={notification.id} />
+                    <SubmitButton className="btn-secondary btn-sm">{d.common.view}</SubmitButton>
+                  </form>
                 ) : null}
                 {!notification.readAt ? (
                   <form action={markReadAction}>

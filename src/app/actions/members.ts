@@ -80,6 +80,29 @@ export async function inviteMemberAction(formData: FormData) {
   redirect(`/members?invite=${invite.token}`);
 }
 
+export async function revokeInviteAction(formData: FormData) {
+  const { user, group, isProfessor } = await getContext();
+  if (!isProfessor) redirect("/dashboard?error=notAuthorized");
+
+  const inviteId = String(formData.get("inviteId") ?? "").slice(0, 64);
+  const invite = await db.invite.findFirst({
+    where: { id: inviteId, groupId: group.id, acceptedAt: null },
+  });
+  if (!invite) redirect("/members?error=notFound");
+
+  await db.invite.delete({ where: { id: invite.id } });
+  await logActivity({
+    groupId: group.id,
+    actorId: user.id,
+    action: "INVITE_REVOKED",
+    entityType: "Invite",
+    entityId: invite.id,
+  });
+
+  revalidatePath("/members");
+  redirect("/members?ok=inviteRevoked");
+}
+
 export async function removeMemberAction(formData: FormData) {
   const { user, group, isProfessor } = await getContext();
   if (!isProfessor) redirect("/dashboard?error=notAuthorized");

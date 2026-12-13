@@ -21,6 +21,12 @@ function isUniqueConstraint(error: unknown) {
   );
 }
 
+function passwordTooLong(password: string) {
+  return Buffer.byteLength(password, "utf8") > 72;
+}
+
+class ExistingAccountError extends Error {}
+
 export async function loginAction(formData: FormData) {
   const email = String(formData.get("email") ?? "")
     .trim()
@@ -30,10 +36,19 @@ export async function loginAction(formData: FormData) {
 
   if (!email || !password) redirect("/login?error=missing");
 
-  const user = await db.user.findUnique({ where: { email } });
+  let user = await db.user.findUnique({ where: { email } });
 
   if (user?.lockedUntil && user.lockedUntil > new Date()) {
     redirect("/login?error=locked");
+  }
+
+  // Once a lockout has expired, give the account a clean slate.
+  if (user?.lockedUntil) {
+    await db.user.update({
+      where: { id: user.id },
+      data: { failedLoginCount: 0, lockedUntil: null },
+    });
+    user = { ...user, failedLoginCount: 0, lockedUntil: null };
   }
 
   // Always run a bcrypt comparison so unknown emails take the same time.
@@ -62,6 +77,15 @@ export async function loginAction(formData: FormData) {
       data: { failedLoginCount: 0, lockedUntil: null },
     });
   }
+
+  // A removed student keeps a valid cookie; block them with a clear message.
+  const membership = await db.group.findFirst({
+    where: {
+      OR: [{ professorId: user.id }, { members: { some: { userId: user.id } } }],
+    },
+    select: { id: true },
+  });
+  if (!membership) redirect("/login?error=notmember");
 
   await createSession(user.id);
   redirect("/dashboard");
@@ -103,6 +127,7 @@ export async function changePasswordAction(formData: FormData) {
     redirect("/settings?error=missingFields");
   }
   if (newPassword.length < 8) redirect("/settings?error=passwordTooShort");
+  if (passwordTooLong(newPassword)) redirect("/settings?error=passwordTooLong");
   if (newPassword !== confirmPassword) redirect("/settings?error=passwordMismatch");
 
   const user = await db.user.findUnique({ where: { id: sessionUser.id } });
@@ -133,20 +158,25 @@ export async function acceptInviteAction(formData: FormData) {
   }
   if (fullName.length < 2) redirect(`/invite/${token}?error=name`);
   if (password.length < 8) redirect(`/invite/${token}?error=password`);
+  if (passwordTooLong(password)) redirect(`/invite/${token}?error=passwordTooLong`);
 
   const passwordHash = await hashPassword(password);
 
   const outcome = await db
     .$transaction(async (tx) => {
+      // Never consume an invite when the account already exists.
+      const existing = await tx.user.findUnique({
+        where: { email: invite.email },
+        select: { id: true },
+      });
+      if (existing) throw new ExistingAccountError();
+
       // Claim the invite atomically so it can only be used once.
       const claimed = await tx.invite.updateMany({
         where: { id: invite.id, acceptedAt: null, expiresAt: { gt: new Date() } },
         data: { acceptedAt: new Date() },
       });
       if (claimed.count !== 1) return { kind: "taken" as const };
-
-      const existing = await tx.user.findUnique({ where: { email: invite.email } });
-      if (existing) return { kind: "exists" as const };
 
       const created = await tx.user.create({
         data: {
@@ -166,6 +196,7 @@ export async function acceptInviteAction(formData: FormData) {
       return { kind: "ok" as const, user: created };
     })
     .catch((error) => {
+      if (error instanceof ExistingAccountError) return { kind: "exists" as const };
       if (isUniqueConstraint(error)) return { kind: "exists" as const };
       throw error;
     });

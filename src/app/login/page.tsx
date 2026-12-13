@@ -5,7 +5,7 @@ import { Brand } from "@/components/ui";
 import { getLocaleFor } from "@/lib/context";
 import { getDict } from "@/lib/i18n";
 
-const errorKeys = new Set(["invalid", "missing", "locked"]);
+const errorKeys = new Set(["invalid", "missing", "locked", "notmember"]);
 
 const BARS = [26, 42, 36, 68, 56, 90, 110, 102, 131, 157, 142, 182];
 
@@ -100,7 +100,13 @@ export default async function LoginPage({
                     ? d.auth.invalidCredentials
                     : error === "locked"
                       ? d.errors.tooManyAttempts
-                      : d.errors.missingFields}
+                      : error === "notmember"
+                        ? (
+                            <span>
+                              {d.auth.notMember} {d.auth.notMemberHint}
+                            </span>
+                          )
+                        : d.errors.missingFields}
                 </div>
               ) : null}
 
