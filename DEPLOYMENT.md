@@ -112,6 +112,7 @@ Commit the `prisma/migrations` folder if you use migrations.
 ### Test the connection locally
 
 ```bash
+npm run test:db   # pooled + direct URLs must both report OK
 npm run build
 npm start
 ```

@@ -17,6 +17,7 @@
     "bootstrap": "tsx prisma/bootstrap.ts",
     "reset:password": "tsx prisma/reset-password.ts",
     "test:smoke": "node scripts/smoke.mjs",
+    "test:db": "node scripts/check-db.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "test:visual": "node scripts/visual-check.mjs",
     "test:prod-login": "node scripts/verify-production-login.mjs",

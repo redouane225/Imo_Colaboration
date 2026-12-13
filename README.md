@@ -95,6 +95,7 @@ npm run db:studio  # Prisma Studio
 npm run bootstrap  # create the first professor + group without deleting data
 npm run reset:password # emergency password reset (RESET_EMAIL + RESET_PASSWORD)
 npm run test:smoke # authenticated page-render smoke test
+npm run test:db    # checks both database URLs connect (read-only)
 npm run test:e2e   # full browser flow
 npm run test:visual        # light/dark theme + screenshot check
 npm run test:prod-login    # verifies the real professor login from .env
@@ -108,6 +109,7 @@ With a production server running on `http://localhost:3000`:
 
 ```bash
 node scripts/smoke.mjs   # authenticated page-render smoke test
+node scripts/check-db.mjs # verifies DATABASE_URL and DIRECT_URL (read-only)
 node scripts/e2e.mjs     # full browser flow (requires Google Chrome)
 node scripts/visual-check.mjs          # theme persistence + screenshots in screenshots/
 node scripts/verify-production-login.mjs  # logs in with PROFESSOR_EMAIL/PASSWORD from .env
