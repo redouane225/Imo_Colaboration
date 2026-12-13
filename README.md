@@ -86,6 +86,7 @@ Emails are not sent in the MVP. Instead, invitations and meeting links are surfa
 npm run dev        # development server
 npm run build      # production build
 npm start          # production server (after build)
+npm run typecheck  # TypeScript check (no emit)
 npm run setup      # generate client + create/update tables (safe)
 npm run setup:demo # same + demo seed (destructive; local/demo only)
 npm run db:push    # apply schema changes

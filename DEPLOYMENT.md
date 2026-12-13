@@ -2,7 +2,7 @@
 
 This guide covers deploying the app as a real private web app:
 
-- **Next.js 15** application hosted on **Vercel**
+- **Next.js 16** application hosted on **Vercel**
 - **PostgreSQL** database hosted on **Supabase**
 - **Prisma** for the data layer
 - Custom JWT cookie authentication (no external auth provider)
