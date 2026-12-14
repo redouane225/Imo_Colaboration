@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
+import { hashPassword } from "@/lib/auth";
 import { logActivity } from "@/lib/notify";
 
 const MAX_STUDENTS = 3;
@@ -101,6 +102,45 @@ export async function revokeInviteAction(formData: FormData) {
 
   revalidatePath("/members");
   redirect("/members?ok=inviteRevoked");
+}
+
+export async function resetMemberPasswordAction(formData: FormData) {
+  const { user, group, isProfessor } = await getContext();
+  if (!isProfessor) redirect("/dashboard?error=notAuthorized");
+
+  const membershipId = String(formData.get("membershipId") ?? "").slice(0, 64);
+  const password = String(formData.get("password") ?? "");
+
+  if (password.length < 8) redirect("/members?error=passwordTooShort");
+  if (Buffer.byteLength(password, "utf8") > 72) redirect("/members?error=passwordTooLong");
+
+  const membership = await db.groupMember.findFirst({
+    where: { id: membershipId, groupId: group.id },
+    select: { userId: true },
+  });
+  if (!membership || membership.userId === group.professorId) {
+    redirect("/members?error=notFound");
+  }
+
+  await db.user.update({
+    where: { id: membership.userId },
+    data: {
+      passwordHash: await hashPassword(password),
+      failedLoginCount: 0,
+      lockedUntil: null,
+    },
+  });
+
+  await logActivity({
+    groupId: group.id,
+    actorId: user.id,
+    action: "PASSWORD_RESET",
+    entityType: "User",
+    entityId: membership.userId,
+  });
+
+  revalidatePath("/members");
+  redirect("/members?ok=passwordReset");
 }
 
 export async function removeMemberAction(formData: FormData) {

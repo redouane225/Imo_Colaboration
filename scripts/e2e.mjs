@@ -164,7 +164,19 @@ await page.locator('button:has-text("Français")').first().click();
 await page.waitForLoadState("networkidle");
 await expectVisible(page.getByText("Tableau de bord"), "French interface restored");
 
-// 11. Invite acceptance page offers a password reveal.
+// 11. Professor resets a student's password; the student signs in with it.
+await login("professor@imo.dz", "prof1234");
+await goto("/members");
+const linaRow = page.locator('div.rounded-xl:has-text("lina@imo.dz")').first();
+await linaRow.locator("summary").click();
+await linaRow.locator('input[name="password"]').fill("TempPass123");
+await linaRow.locator('form:has(input[name="password"]) button[type="submit"]').click();
+await page.waitForURL(/ok=passwordReset/, { timeout: 20000 });
+await expectVisible(page.getByText("Mot de passe réinitialisé"), "password reset confirmed");
+await login("lina@imo.dz", "TempPass123");
+assert(page.url().includes("/dashboard"), "student signs in with the temporary password");
+
+// 12. Invite acceptance page offers a password reveal.
 await login("professor@imo.dz", "prof1234");
 await goto("/members");
 page.on("dialog", (dialog) => dialog.accept());

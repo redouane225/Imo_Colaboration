@@ -3,10 +3,12 @@ import { headers } from "next/headers";
 import {
   inviteMemberAction,
   removeMemberAction,
+  resetMemberPasswordAction,
   revokeInviteAction,
 } from "@/app/actions/members";
 import { ConfirmSubmitButton } from "@/components/ConfirmSubmitButton";
 import { CopyButton } from "@/components/CopyButton";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar, MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
@@ -53,7 +55,9 @@ export default async function MembersPage({
         ? d.members.memberAdded
         : query.ok === "inviteRevoked"
           ? d.members.inviteRevoked
-          : undefined;
+          : query.ok === "passwordReset"
+            ? d.members.passwordResetDone
+            : undefined;
 
   return (
     <div>
@@ -101,30 +105,62 @@ export default async function MembersPage({
             {group.members.map((member) => (
               <div
                 key={member.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:flex-row sm:items-center"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 p-3"
               >
-                <Avatar name={member.user.fullName} />
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    {member.user.fullName}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <Avatar name={member.user.fullName} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      {member.user.fullName}
+                    </div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{member.user.email}</div>
+                    <div className="text-xs text-slate-400 dark:text-slate-500">
+                      {d.members.joined} {formatDate(member.joinedAt, locale)}
+                    </div>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">{member.user.email}</div>
-                  <div className="text-xs text-slate-400 dark:text-slate-500">
-                    {d.members.joined} {formatDate(member.joinedAt, locale)}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={member.role} d={d} />
+                    <form action={removeMemberAction}>
+                      <input type="hidden" name="membershipId" value={member.id} />
+                      <ConfirmSubmitButton
+                        className="btn-ghost btn-sm text-rose-600"
+                        message={d.members.removeConfirm}
+                      >
+                        {d.members.remove}
+                      </ConfirmSubmitButton>
+                    </form>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={member.role} d={d} />
-                  <form action={removeMemberAction}>
+
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs font-medium text-brand-700 dark:text-brand-300">
+                    {d.members.resetPassword}
+                  </summary>
+                  <form
+                    action={resetMemberPasswordAction}
+                    className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start"
+                  >
                     <input type="hidden" name="membershipId" value={member.id} />
-                    <ConfirmSubmitButton
-                      className="btn-ghost btn-sm text-rose-600"
-                      message={d.members.removeConfirm}
-                    >
-                      {d.members.remove}
-                    </ConfirmSubmitButton>
+                    <div className="flex-1">
+                      <PasswordInput
+                        id={`reset-password-${member.id}`}
+                        name="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={72}
+                        placeholder={d.members.tempPasswordPlaceholder}
+                        showLabel={d.auth.showPassword}
+                        hideLabel={d.auth.hidePassword}
+                      />
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {d.members.resetPasswordHint}
+                      </p>
+                    </div>
+                    <SubmitButton className="btn-secondary btn-sm shrink-0">
+                      {d.members.resetPasswordButton}
+                    </SubmitButton>
                   </form>
-                </div>
+                </details>
               </div>
             ))}
           </div>

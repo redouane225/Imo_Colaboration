@@ -28,6 +28,7 @@ function activityLabel(action: string, locale: string) {
     INVITE_REVOKED: "a révoqué une invitation",
     MEMBER_ADDED: "a ajouté un membre",
     MEMBER_REMOVED: "a retiré un membre",
+    PASSWORD_RESET: "a réinitialisé un mot de passe",
     COMMENT: "a commenté",
   };
   const en: Record<string, string> = {
@@ -49,6 +50,7 @@ function activityLabel(action: string, locale: string) {
     INVITE_REVOKED: "revoked an invitation",
     MEMBER_ADDED: "added a member",
     MEMBER_REMOVED: "removed a member",
+    PASSWORD_RESET: "reset a password",
     COMMENT: "commented",
   };
   return (locale === "fr" ? fr : en)[action] ?? action.toLowerCase().replaceAll("_", " ");

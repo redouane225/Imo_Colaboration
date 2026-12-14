@@ -458,6 +458,11 @@ const fr = {
     inviteRevoked: "Invitation révoquée.",
     revokeConfirm: "Révoquer cette invitation ? Le lien ne fonctionnera plus.",
     expired: "Expirée",
+    resetPassword: "Réinitialiser le mot de passe",
+    resetPasswordHint: "Mot de passe temporaire (8 à 72 caractères) à communiquer à l'étudiant.",
+    resetPasswordButton: "Réinitialiser",
+    tempPasswordPlaceholder: "Mot de passe temporaire",
+    passwordResetDone: "Mot de passe réinitialisé. Communiquez-le à l'étudiant ; il pourra le changer dans Paramètres.",
   },
   settings: {
     title: "Paramètres",
@@ -1019,6 +1024,11 @@ const en: Dict = {
     inviteRevoked: "Invitation revoked.",
     revokeConfirm: "Revoke this invitation? The link will stop working.",
     expired: "Expired",
+    resetPassword: "Reset password",
+    resetPasswordHint: "Temporary password (8 to 72 characters) to share with the student.",
+    resetPasswordButton: "Reset",
+    tempPasswordPlaceholder: "Temporary password",
+    passwordResetDone: "Password reset. Share it with the student; they can change it in Settings.",
   },
   settings: {
     title: "Settings",
