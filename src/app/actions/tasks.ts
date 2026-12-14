@@ -29,7 +29,7 @@ export async function createTaskAction(formData: FormData) {
   const title = str(formData, "title", 160);
   const description = str(formData, "description", 5000);
   const categoryId = str(formData, "categoryId", 64);
-  const assigneeId = str(formData, "assigneeId", 64);
+  const requestedAssigneeId = str(formData, "assigneeId", 64);
   const priority = str(formData, "priority", 20) || "MEDIUM";
   const dueRaw = str(formData, "dueAt", 32);
   const weightRaw = Number(str(formData, "weight", 10) || "1");
@@ -42,11 +42,11 @@ export async function createTaskAction(formData: FormData) {
   });
   if (!category) redirect("/tasks?new=1&error=categoryRequired");
 
-  const allowedAssigneeIds = new Set([
-    group.professorId,
-    ...students.map((student) => student.userId),
-  ]);
-  if (assigneeId && !allowedAssigneeIds.has(assigneeId)) {
+  // Students can only create tasks for themselves; only the professor assigns
+  // a task to another member of the group.
+  const studentIds = new Set(students.map((student) => student.userId));
+  const assigneeId = isProfessor ? requestedAssigneeId || null : user.id;
+  if (isProfessor && assigneeId && !studentIds.has(assigneeId)) {
     redirect("/tasks?new=1&error=assigneeRequired");
   }
 

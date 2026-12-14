@@ -36,6 +36,13 @@ async function goto(path) {
 // 1. Student creates a task, starts it, and submits it.
 await login("sara@imo.dz", "student123");
 await goto("/tasks?new=1");
+assert((await page.locator("select#assigneeId").count()) === 0, "student has no assignee picker");
+assert(
+  (await page.locator('input[type="hidden"][name="assigneeId"]').count()) === 1,
+  "student task is assigned to the student",
+);
+assert((await page.locator('select[name="category"]').count()) === 0, "filters hidden while creating");
+assert((await page.locator('select[name="categoryId"]').count()) === 1, "one category picker only");
 const title = `Tâche e2e ${Date.now()}`;
 await page.locator("#title").fill(title);
 await page.locator("#categoryId").selectOption({ label: "DB" });
@@ -59,6 +66,13 @@ await expectVisible(page.getByText("Soumis"), "task submitted");
 
 // 2. Professor approves it.
 await login("professor@imo.dz", "prof1234");
+await goto("/tasks?new=1");
+const professorAssignees = await page.locator("#assigneeId option").allTextContents();
+assert(professorAssignees.length === 3, "professor can assign to the three students");
+assert(
+  !professorAssignees.some((label) => label.includes("Pr. Amine Belkacem")),
+  "professor is not an assignee option",
+);
 await goto(taskUrl.replace(base, ""));
 await page.locator("#comment").fill("Travail vérifié par le test.");
 await page.locator('button:has-text("Approuver")').click();
@@ -128,7 +142,20 @@ await login("sara@imo.dz", "student123");
 await goto("/meetings");
 assert((await page.locator('a:has-text("Planifier une réunion")').count()) === 0, "student cannot schedule");
 
-// 9. Language switch.
+// 9. Password fields can be revealed and hidden again.
+await goto("/settings");
+const passwordToggles = page.locator('button[aria-label="Afficher le mot de passe"]');
+assert((await passwordToggles.count()) === 3, "three password visibility toggles");
+assert(
+  (await page.locator("#newPassword").getAttribute("type")) === "password",
+  "password hidden by default",
+);
+await passwordToggles.nth(1).click();
+assert((await page.locator("#newPassword").getAttribute("type")) === "text", "password revealed");
+await page.locator("#newPassword + button").click();
+assert((await page.locator("#newPassword").getAttribute("type")) === "password", "password hidden again");
+
+// 10. Language switch.
 await goto("/dashboard");
 await page.locator('button:has-text("English")').first().click();
 await page.waitForLoadState("networkidle");
@@ -137,5 +164,23 @@ await page.locator('button:has-text("Français")').first().click();
 await page.waitForLoadState("networkidle");
 await expectVisible(page.getByText("Tableau de bord"), "French interface restored");
 
+// 11. Invite acceptance page offers a password reveal.
+await login("professor@imo.dz", "prof1234");
+await goto("/members");
+page.on("dialog", (dialog) => dialog.accept());
+await page.locator('form:has(input[name="membershipId"]) button[type="submit"]').first().click();
+await page.waitForURL(/ok=memberRemoved/, { timeout: 20000 });
+await page.locator("#email").fill(`invite-${Date.now()}@imo.dz`);
+await page.locator('form:has(#email) button[type="submit"]').click();
+await page.waitForURL(/\/members\?invite=/, { timeout: 20000 });
+const inviteLink = await page.locator('input[readonly][value*="/invite/"]').first().inputValue();
+await context.clearCookies();
+await goto(inviteLink.replace(base, ""));
+assert(
+  (await page.locator("#password").getAttribute("type")) === "password",
+  "invite password hidden by default",
+);
+await page.locator('button[aria-label="Afficher le mot de passe"]').click();
+assert((await page.locator("#password").getAttribute("type")) === "text", "invite password revealed");
 console.log("E2E PASSED");
 await browser.close();

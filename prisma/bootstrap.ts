@@ -30,6 +30,9 @@ async function main() {
   if (password.length < 8) {
     throw new Error("PROFESSOR_PASSWORD must contain at least 8 characters.");
   }
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    throw new Error("PROFESSOR_PASSWORD must not exceed 72 bytes.");
+  }
 
   const passwordHash = await bcrypt.hash(password, 12);
 
@@ -80,7 +83,6 @@ async function main() {
       { name: "Backend", color: "#6c2c1c" },
       { name: "Documentation", color: "#c9822c" },
       { name: "Design", color: "#bb4f38" },
-      { name: "Presentation", color: "#7a8f55" },
     ];
     await db.category.createMany({
       data: defaults.map((category, index) => ({

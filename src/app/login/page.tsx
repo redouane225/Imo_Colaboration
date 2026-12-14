@@ -118,8 +118,8 @@ export default async function LoginPage({
                   signIn: d.auth.signIn,
                   demoTitle: d.auth.demoTitle,
                   demoHint: d.auth.demoHint,
-                  showPassword: fr ? "Afficher le mot de passe" : "Show password",
-                  hidePassword: fr ? "Masquer le mot de passe" : "Hide password",
+                  showPassword: d.auth.showPassword,
+                  hidePassword: d.auth.hidePassword,
                   quickFill: fr ? "Remplir" : "Fill",
                 }}
               />

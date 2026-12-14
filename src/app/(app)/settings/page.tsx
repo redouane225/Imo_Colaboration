@@ -1,5 +1,6 @@
 import { changePasswordAction } from "@/app/actions/auth";
 import { updateSettingsAction } from "@/app/actions/settings";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { MessageBanner, PageHeader, StatusBadge } from "@/components/ui";
 import { getContext } from "@/lib/context";
@@ -71,28 +72,27 @@ export default async function SettingsPage({
               <label className="label" htmlFor="currentPassword">
                 {d.settings.currentPassword}
               </label>
-              <input
+              <PasswordInput
                 id="currentPassword"
                 name="currentPassword"
-                type="password"
-                required
                 autoComplete="current-password"
-                className="input"
+                maxLength={72}
+                showLabel={d.auth.showPassword}
+                hideLabel={d.auth.hidePassword}
               />
             </div>
             <div>
               <label className="label" htmlFor="newPassword">
                 {d.settings.newPassword}
               </label>
-              <input
+              <PasswordInput
                 id="newPassword"
                 name="newPassword"
-                type="password"
-                required
+                autoComplete="new-password"
                 minLength={8}
                 maxLength={72}
-                autoComplete="new-password"
-                className="input"
+                showLabel={d.auth.showPassword}
+                hideLabel={d.auth.hidePassword}
               />
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {d.settings.passwordHint}
@@ -102,15 +102,14 @@ export default async function SettingsPage({
               <label className="label" htmlFor="confirmPassword">
                 {d.settings.confirmPassword}
               </label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
-                type="password"
-                required
+                autoComplete="new-password"
                 minLength={8}
                 maxLength={72}
-                autoComplete="new-password"
-                className="input"
+                showLabel={d.auth.showPassword}
+                hideLabel={d.auth.hidePassword}
               />
             </div>
             <SubmitButton className="btn-primary">{d.settings.changePassword}</SubmitButton>

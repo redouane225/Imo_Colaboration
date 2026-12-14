@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { acceptInviteAction } from "@/app/actions/auth";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { PasswordInput } from "@/components/PasswordInput";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { Brand } from "@/components/ui";
@@ -118,15 +119,14 @@ export default async function InvitePage({
                   <label className="label" htmlFor="password">
                     {d.auth.password}
                   </label>
-                  <input
+                  <PasswordInput
                     id="password"
                     name="password"
-                    type="password"
-                    required
+                    autoComplete="new-password"
                     minLength={8}
                     maxLength={72}
-                    autoComplete="new-password"
-                    className="input"
+                    showLabel={d.auth.showPassword}
+                    hideLabel={d.auth.hidePassword}
                   />
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {d.auth.passwordHint}

@@ -279,7 +279,7 @@ A task is the smallest unit of work. It has:
 | Title | Short, action-oriented, e.g. "Create the property table" |
 | Description | What "done" means, requirements, links |
 | Assignee | One student (or the professor, for administrative tasks) |
-| Category | Groups tasks into areas, e.g. **DB**, Frontend, Backend, Documentation, Design, Presentation, Other |
+| Category | Groups tasks into areas, e.g. **DB**, Frontend, Backend, Documentation, Design |
 | Due date | Date and time |
 | Priority | Low / Medium / High |
 | Weight | A number used to calculate progress (default 1; a big task can be 3) |
@@ -288,7 +288,7 @@ A task is the smallest unit of work. It has:
 | Comments | Discussion attached to the task |
 | Created by | The student, Student Leader, or professor who added the task |
 
-**Default categories:** the professor can create categories, and the platform starts with a suggested list: **DB**, Frontend, Backend, Documentation, Design, Presentation, Other. The names are editable, and the professor can add more.
+**Default categories:** the professor can create categories, and the platform starts with a suggested list: **DB**, Frontend, Backend, Documentation, Design. The names are editable, and the professor can add more.
 
 **Views:**
 
@@ -498,7 +498,7 @@ Each entry stores: actor, action, entity type, entity ID, group, timestamp, and 
 2. The seed creates the professor account and the group **IMO dz**.
 3. The professor logs in, checks the group settings (name, time zone **Africa/Algiers**, start/end dates), and invites the 3 students.
 4. Each student accepts the invite and sets their password.
-5. The professor reviews the default categories (**DB**, Frontend, Backend, Documentation, Design, Presentation, Other) and adds any missing ones.
+5. The professor reviews the default categories (**DB**, Frontend, Backend, Documentation, Design) and adds any missing ones.
 6. Each student adds their first tasks under the relevant categories, or the professor creates the initial tasks.
 7. Everyone sets their availability for the next two weeks.
 8. The professor schedules the kick-off meeting.
@@ -2524,7 +2524,7 @@ The seed creates:
 
 - Professor: `professor@example.com` / a temporary password printed once.
 - Group: **IMO dz**, time zone **Africa/Algiers**, default language **French**.
-- Default categories: **DB**, Frontend, Backend, Documentation, Design, Presentation, Other.
+- Default categories: **DB**, Frontend, Backend, Documentation, Design.
 - Optional demo students for local testing (not in production).
 
 ### 15.4 CI/CD

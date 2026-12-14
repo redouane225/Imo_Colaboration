@@ -117,7 +117,6 @@ async function main() {
     { name: "Backend", color: "#6c2c1c" },
     { name: "Documentation", color: "#c9822c" },
     { name: "Design", color: "#bb4f38" },
-    { name: "Presentation", color: "#7a8f55" },
   ];
 
   const categories: Record<string, string> = {};
@@ -214,7 +213,7 @@ async function main() {
     {
       title: "Préparer la démo",
       description: "Scénario de démonstration et jeu de données.",
-      category: "Presentation",
+      category: "Documentation",
       assignee: omar.id,
       creator: professor.id,
       status: "TODO",

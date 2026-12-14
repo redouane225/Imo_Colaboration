@@ -25,6 +25,9 @@ async function main() {
   if (password.length < 8) {
     throw new Error("RESET_PASSWORD must contain at least 8 characters.");
   }
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    throw new Error("RESET_PASSWORD must not exceed 72 bytes.");
+  }
 
   const user = await db.user.findUnique({ where: { email } });
   if (!user) {

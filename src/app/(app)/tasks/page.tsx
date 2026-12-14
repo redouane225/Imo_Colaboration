@@ -38,10 +38,10 @@ export default async function TasksPage({
 
   const hasFilters = Boolean(params.status || params.category || params.mine);
   const showForm = params.new === "1" || (!hasFilters && tasks.length === 0);
-  const assignees = [
-    { id: group.professorId, name: `${group.professor.fullName} (${d.status.professor})` },
-    ...students.map((student) => ({ id: student.userId, name: student.user.fullName })),
-  ];
+  const assignees = students.map((student) => ({
+    id: student.userId,
+    name: student.user.fullName,
+  }));
 
   const successText =
     params.ok === "taskDeleted" ? d.tasks.taskDeleted : params.ok ? d.common.success : undefined;
@@ -128,13 +128,41 @@ export default async function TasksPage({
                 <label className="label" htmlFor="assigneeId">
                   {d.tasks.chooseAssignee}
                 </label>
-                <select id="assigneeId" name="assigneeId" className="select" defaultValue={user.id}>
-                  {assignees.map((assignee) => (
-                    <option key={assignee.id} value={assignee.id}>
-                      {assignee.name}
-                    </option>
-                  ))}
-                </select>
+                {isProfessor ? (
+                  <select
+                    id="assigneeId"
+                    name="assigneeId"
+                    className="select"
+                    defaultValue={assignees[0]?.id ?? ""}
+                    required={assignees.length > 0}
+                  >
+                    {assignees.length === 0 ? (
+                      <option value="">{d.common.unassigned}</option>
+                    ) : null}
+                    {assignees.map((assignee) => (
+                      <option key={assignee.id} value={assignee.id}>
+                        {assignee.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <>
+                    <input type="hidden" name="assigneeId" value={user.id} />
+                    <input
+                      id="assigneeId"
+                      value={user.fullName}
+                      readOnly
+                      className="input bg-slate-50 dark:bg-slate-800/50"
+                    />
+                  </>
+                )}
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {isProfessor
+                    ? assignees.length === 0
+                      ? d.tasks.assigneeEmptyHint
+                      : d.tasks.assigneeHint
+                    : d.tasks.assigneeSelfHint}
+                </p>
               </div>
               <div className="sm:col-span-2">
                 <label className="label" htmlFor="description">
@@ -188,46 +216,48 @@ export default async function TasksPage({
         </section>
       ) : null}
 
-      <form className="mb-5 flex flex-wrap items-end gap-3" method="get">
-        <div className="min-w-[160px] flex-1">
-          <label className="label" htmlFor="category">
-            {d.tasks.filterCategory}
-          </label>
-          <select id="category" name="category" className="select" defaultValue={params.category ?? ""}>
-            <option value="">{d.common.all}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="min-w-[160px] flex-1">
-          <label className="label" htmlFor="status">
-            {d.tasks.filterStatus}
-          </label>
-          <select id="status" name="status" className="select" defaultValue={params.status ?? ""}>
-            <option value="">{d.common.all}</option>
-            {statusOptions.map((status) => (
-              <option key={status} value={status}>
-                {statusLabels[status] ?? status}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="min-w-[140px]">
-          <label className="label" htmlFor="mine">
-            {d.common.assignee}
-          </label>
-          <select id="mine" name="mine" className="select" defaultValue={params.mine ?? ""}>
-            <option value="">{d.common.all}</option>
-            <option value="1">{d.dashboard.myTasks}</option>
-          </select>
-        </div>
-        <button type="submit" className="btn-secondary">
-          {d.common.view}
-        </button>
-      </form>
+      {showForm ? null : (
+        <form className="mb-5 flex flex-wrap items-end gap-3" method="get">
+          <div className="min-w-[160px] flex-1">
+            <label className="label" htmlFor="category">
+              {d.tasks.filterCategory}
+            </label>
+            <select id="category" name="category" className="select" defaultValue={params.category ?? ""}>
+              <option value="">{d.common.all}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-[160px] flex-1">
+            <label className="label" htmlFor="status">
+              {d.tasks.filterStatus}
+            </label>
+            <select id="status" name="status" className="select" defaultValue={params.status ?? ""}>
+              <option value="">{d.common.all}</option>
+              {statusOptions.map((status) => (
+                <option key={status} value={status}>
+                  {statusLabels[status] ?? status}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="min-w-[140px]">
+            <label className="label" htmlFor="mine">
+              {d.common.assignee}
+            </label>
+            <select id="mine" name="mine" className="select" defaultValue={params.mine ?? ""}>
+              <option value="">{d.common.all}</option>
+              <option value="1">{d.dashboard.myTasks}</option>
+            </select>
+          </div>
+          <button type="submit" className="btn-secondary">
+            {d.common.view}
+          </button>
+        </form>
+      )}
 
       {tasks.length === 0 ? (
         <EmptyState
