@@ -213,6 +213,8 @@ You should not see `.env` or `dev.db`.
 
 Do **not** set `SHOW_DEMO_ACCOUNTS=true` on the production deployment.
 
+Invitation links use `APP_URL` when set, otherwise Vercel's stable production domain (`VERCEL_PROJECT_PRODUCTION_URL`), and only fall back to the request host locally. They never use a per-deployment preview URL, so set `APP_URL` if you use a custom domain.
+
 `prisma generate` runs automatically through the `postinstall` script.
 
 8. Click **Deploy**.

@@ -12,6 +12,7 @@ import { Avatar, MessageBanner, PageHeader, StatusBadge } from "@/components/ui"
 import { getContext } from "@/lib/context";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
+import { canonicalBaseUrl } from "@/lib/url";
 
 export default async function MembersPage({
   searchParams,
@@ -38,9 +39,12 @@ export default async function MembersPage({
   const headerList = await headers();
   const host = headerList.get("host") ?? "localhost:3000";
   const proto = headerList.get("x-forwarded-proto") ?? "http";
-  const baseUrl =
-    process.env.APP_URL?.replace(/\/$/, "") ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : `${proto}://${host}`);
+  const baseUrl = canonicalBaseUrl({
+    appUrl: process.env.APP_URL,
+    vercelProductionUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    proto,
+    host,
+  });
 
   const successText =
     query.ok === "memberRemoved"
